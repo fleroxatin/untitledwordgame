@@ -19,9 +19,9 @@ async function compressed(name,plain=false){
 let sharedNames=[]
 const glossaryTopics=['IPA','Colors','Geometry Dash']
 const sharedPlaces=new Set(),localBiologyTags=new Set()
-let retiredChemistry=new Set(),cleanedThrough=0
-// Old signed imports replay on every device. Explicit edits after this cleanup still win.
-export const retiredImport=(word,revision)=>revision<=cleanedThrough&&retiredChemistry.has(word)
+const retiredChemistry=new Map()
+// Each cleanup suppresses only its own historical imports, never later admin edits.
+export const retiredImport=(word,revision)=>revision<=(retiredChemistry.get(word)??-1)
 async function loadPlaces(parts){
  // Keep this separate from the English lookup tables and load each part in order.
  for(const {name,count} of parts){
@@ -46,8 +46,10 @@ export async function load(progress,{supplements=true}={}){
  const places=geography?loadPlaces(geography.blocks).catch(err=>console.warn('Some Geography names unavailable:',err)):null
  const chemistry=expanded?await compressed('chem10').catch(()=>null):null
  if(chemistry){
-  retiredChemistry=new Set(chemistry.retired)
-  cleanedThrough=chemistry.through??0
+  retiredChemistry.clear()
+  for(const {through,retired} of [chemistry,...(chemistry.cleanups??[])]){
+   for(const word of retired)retiredChemistry.set(word,through)
+  }
   topics.Chemistry=topics.Chemistry.filter(w=>!retiredChemistry.has(w)).concat(chemistry.tags)
   if(chemistry.biology?.length){
    sharedNames.push(...chemistry.biology)
