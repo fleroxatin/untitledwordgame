@@ -1,5 +1,5 @@
 import {chemistryCount} from './chemistry.js'
-import {rankLetter,leaders,scanWords} from './letter-rank.js?v=word-ends'
+import {rankLetter,leaders,scanWords} from './letter-rank.js?v=letters-only'
 import {lex,norm,wordKey,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
 import {esc} from './effects.js'
 import {missions} from './game.js'
@@ -68,7 +68,8 @@ function dictionaryManager(icon){
   '<label>Ends with<input id="wordEnd" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
   '<label>Topic<select id="topicFilter" aria-label="Filter by topic"></select></label></div>'+
   '<div class="letterFilters"><label>Most of<select id="rankLetter" aria-label="Most occurrences of a letter"><option value="">Off</option></select></label>'+
-  '<label>Length<select id="rankOrder" disabled><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label></div>'+
+  '<label>Length<select id="rankOrder" disabled><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label>'+
+  '<label class="lettersOnly"><input id="lettersOnly" type="checkbox">A&ndash;Z only</label></div>'+
   '<div id="dictionaryRows" aria-label="Dictionary entries"></div>'+
   '<div class="catalogPages">'+tool('prev',icon('ChevronRight'),'Previous page')+'<span id="pageNumber"></span>'+tool('next',icon('ChevronRight'),'Next page')+'</div></div>'+
   '<form id="wordEditor"><div class="editorHead"><strong id="editorTitle">Add words</strong>'+tool('new',icon('Plus'),'New words')+'</div>'+
@@ -83,7 +84,8 @@ function dictionaryManager(icon){
  const submit=form.querySelector('[type=submit]'),file=$('#wordFile')
  const button=k=>$('[data-tool="'+k+'"]')
  const letter=$('#rankLetter'),order=$('#rankOrder'),ending=$('#wordEnd'),contains=$('#wordContains')
- const fragments=()=>({suffix:wordKey(ending.value),contains:wordKey(contains.value)})
+ const lettersOnly=$('#lettersOnly')
+ const wordFilters=()=>({suffix:wordKey(ending.value),contains:wordKey(contains.value),lettersOnly:lettersOnly.checked})
  for(const ch of 'abcdefghijklmnopqrstuvwxyz')letter.add(new Option(ch.toUpperCase(),ch))
  let ranking=null,request=0
  const size=40
@@ -220,7 +222,7 @@ function dictionaryManager(icon){
    let packed
    if(target.total===null&&!wordKey(search.value)&&!target.filters.suffix&&!target.filters.contains&&['','Chemistry','Geography'].includes(topic)){
     const counts={Chemistry:chemistryCount(),Geography:geographyCount()}
-    packed=await leaders(ch,topic?{[topic]:counts[topic]}:counts,visiblePackWord,limit)
+    packed=await leaders(ch,topic?{[topic]:counts[topic]}:counts,visiblePackWord,limit,target.filters)
     if(!active())return
    }
    const words=packed?candidates(topic,packed):matching('')
@@ -244,7 +246,7 @@ function dictionaryManager(icon){
  }
  async function list(reset=false){
   if(!form.isConnected)return
-  const current=++request,filters=fragments()
+  const current=++request,filters=wordFilters()
   if(reset)pages=['']
   $('#dictionaryCount').textContent=fmt(wordCount())+' words'+(pendingWords()?' · '+fmt(pendingWords())+' pending':'')
   order.disabled=!letter.value
@@ -335,7 +337,7 @@ function dictionaryManager(icon){
   rows.innerHTML='<p>Searching...</p>'
   searchTimer=setTimeout(()=>list(true),150)
  }
- filter.onchange=letter.onchange=order.onchange=()=>{clearTimeout(searchTimer);list(true)}
+ filter.onchange=letter.onchange=order.onchange=lettersOnly.onchange=()=>{clearTimeout(searchTimer);list(true)}
  function endRepair(saved=false){
   const [words,topic,definition]=repair.draft
   editor()
@@ -406,7 +408,7 @@ function dictionaryManager(icon){
  button('export').onclick=()=>run(async()=>{
   const parts=[],enc=new TextEncoder()
   let chunk='',n=0
-  const done=await scanWords(letter.value?page:matching(''),fragments(),word=>{
+  const done=await scanWords(letter.value?page:matching(''),wordFilters(),word=>{
    chunk+=word+'\n';n++
    if(chunk.length>1000000){
     parts.push(enc.encode(chunk));chunk=''

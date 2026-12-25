@@ -19,11 +19,16 @@ export function windowFor(limit,direction,after){
  return {rows,offer}
 }
 
+function matches(word,{suffix,contains,lettersOnly}){
+ return (!suffix||word.endsWith(suffix))&&(!contains||word.includes(contains))&&
+  (!lettersOnly||/^[a-zA-Z]+$/.test(word))
+}
+
 // Yield even for rare substrings and endings that require scanning entire packs.
-export async function scanWords(words,{suffix,contains},visit,progress){
+export async function scanWords(words,filters,visit,progress){
  let scanned=0,frame=performance.now()
  for(const word of words){
-  if((!suffix||word.endsWith(suffix))&&(!contains||word.includes(contains))&&visit(word)===false)break
+  if(matches(word,filters)&&visit(word)===false)break
   if(++scanned%2048===0&&performance.now()-frame>=12){
    if(!progress(scanned))return false
    await new Promise(done=>setTimeout(done,0))
@@ -69,7 +74,7 @@ async function loadIndex(){
  }))
  return index
 }
-export async function leaders(letter,counts,visible,limit){
+export async function leaders(letter,counts,visible,limit,filters={}){
  packIndex??=loadIndex().catch(()=>null)
  const index=await packIndex
  const words=new Set()
@@ -77,7 +82,7 @@ export async function leaders(letter,counts,visible,limit){
   const pack=index?.[topic]
   if(!pack||pack.count!==count||!pack.words[letter])return
   for(const order of pack.words[letter]){
-   const valid=order.filter(visible)
+   const valid=order.filter(word=>matches(word,filters)&&visible(word))
    if(valid.length<limit)return
    for(const word of valid)words.add(word)
   }

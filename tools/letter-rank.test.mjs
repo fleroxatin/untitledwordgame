@@ -4,6 +4,18 @@ import {rankLetter,scanWords} from '../letter-rank.js'
 
 const empty=()=>({longest:[],shortest:[]})
 const names=rows=>rows.map(r=>r.word)
+test('A-Z only filters original spellings before paging, exporting and ranking',async()=>{
+ const words=['after blessing','after-blessing','abc123',"'akohekohe",'caf\u00e9','UWG','afterblessing','blessing','blessings']
+ const all=[],letters=[]
+ await scanWords(words,{},w=>all.push(w),()=>true)
+ assert.deepEqual(all,words)
+ await scanWords(words,{lettersOnly:true},w=>letters.push(w),()=>true)
+ assert.deepEqual(letters,['UWG','afterblessing','blessing','blessings'])
+ const filters={lettersOnly:true,contains:'bless',suffix:'ing'}
+ const result=await rankLetter(words,'s',40,empty(),()=>true,filters)
+ assert.deepEqual(names(result.longest),['afterblessing','blessing'])
+ assert.equal(result.total,2)
+})
 test('suffix filtering applies before ranking and page limits',async()=>{
  const words=['abandon','abandonment','ablebodiedness','ableness','absent','absentmindedness']
  const page=[]
