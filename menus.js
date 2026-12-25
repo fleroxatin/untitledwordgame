@@ -1,4 +1,5 @@
 import {has,norm,expandWord} from './dictionary.js'
+import {cleanWord} from './word-form.js'
 import {meaning} from './meanings.js?v=english-senses'
 import {modes,order,missionRules} from './game.js'
 import {rooms} from './network.js'
@@ -43,7 +44,7 @@ export function quick({popup,join,option,code}){
  recount()
 }
 
-const saved=()=>JSON.parse(localStorage.uwgWordbook||'[]')
+const saved=()=>[...new Set(JSON.parse(localStorage.uwgWordbook||'[]').map(cleanWord))]
 function save(words){localStorage.uwgWordbook=JSON.stringify(words)}
 export function dictionary(ui,initial=''){
  const {popup,icon}=ui
@@ -60,7 +61,8 @@ export function dictionary(ui,initial=''){
  let query=0
  const lookup=async()=>{
   const request=++query
-  const w=norm(box.value)
+  const w=cleanWord(norm(box.value))
+  box.value=w
   mark.hidden=!has(w)
   defs.innerHTML=has(w)?meaning(w)||esc(w):w?'No matching word.':''
   defs.scrollTop=0

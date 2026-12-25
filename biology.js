@@ -1,5 +1,6 @@
 import {localData} from './storage.js'
 import {chemistryWords} from './chemistry.js'
+import {cleanWord} from './word-form.js'
 import {deflateSync,inflateSync} from './inflate.js'
 
 // Both large dictionaries use a small index over sorted text instead of one object per word.
@@ -99,6 +100,7 @@ async function parse(blob,existing,progress){
    if(tail.length>1501)throw Error('Biology pack line is too long.')
    for(let word of lines){
     word=word.trim().toLowerCase()
+    if(/[^a-z0-9 ]/.test(word))word=cleanWord(word)
     if(!word)continue
     if(word.length>1500||!/^[a-z0-9]+(?: [a-z0-9]+)*$/.test(word))throw Error('Invalid Biology pack line: '+(added+duplicates+1))
     if(word<prev)throw Error('Large Biology files must be sorted alphabetically (ASCII).')

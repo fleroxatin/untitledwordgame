@@ -3,10 +3,26 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {inflateSync} from '../inflate.js'
+import {cleanWord} from '../word-form.js'
 import {lex,changeEntry,removeEntries,has,dictionaryEntry} from '../dictionary.js'
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url))
 const load=name=>JSON.parse(gunzipSync(read(name+'.gz')))
+
+test('only a leading symbol protects the entire spelling',()=>{
+ for(const [word,expected] of [
+  ['mother-in-law','mother in law'],["can't",'cant'],['x–ray','x ray'],
+  ['1-2-3','1 2 3'],['rock & roll','rock roll'],['café','café'],
+  ['and/or','and or'],['can\u2019t','cant'],['week...end!','week end'],
+  ["'em","'em"],['$100-a-plate dinner','$100-a-plate dinner'],['.38-caliber','.38-caliber']
+ ])assert.equal(cleanWord(word),expected)
+})
+
+test('all built-in topic words keep punctuation only on symbol-leading entries',()=>{
+ const sources=[...Object.values(load('words').topics),load('geography').words,load('chem10').tags]
+ for(const file of ['colors','ipa','geometry-dash'])sources.push(Object.keys(load(file)))
+ for(const words of sources)for(const word of words)assert.equal(cleanWord(word),word)
+})
 
 test('large deletions compact all game indexes and still allow a later restore',()=>{
  const words=['apple','apricot','azalea','a123a','an entry']
@@ -29,6 +45,7 @@ test('the English sources are strictly sorted for binary search',()=>{
  for(const name of ['words','english','senses']){
   const data=load(name)
   const list=name==='words'?data.base:name==='senses'?data.words:data
+  for(const w of list)assert.equal(cleanWord(w),w)
   for(let i=1;i<list.length;i++){
    if(list[i-1]>=list[i])assert.fail(name+' is not strictly sorted at '+i)
   }

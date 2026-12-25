@@ -1,4 +1,5 @@
 import {chemistryCount} from './chemistry.js'
+import {cleanWord} from './word-form.js'
 import {rankLetter,leaders} from './letter-rank.js'
 import {lex,norm,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
 import {esc} from './effects.js'
@@ -352,7 +353,7 @@ function dictionaryManager(icon){
     await saveEntry(entry,topics,definitions)
     if(form.isConnected){editor(dictionaryEntry(entry.word));note('Saved '+entry.word+'.')}
    }else{
-    const words=f.words.value.split(/\r?\n/).map(norm).filter(Boolean)
+    const words=f.words.value.split(/\r?\n/).map(w=>cleanWord(norm(w))).filter(Boolean)
     if(words.length&&!topic&&!confirm('Publish '+fmt(words.length)+' '+(words.length===1?'word':'words')+' without a topic?'))return
     const added=await addWords(words,topic,f.definition.value.trim())
     if(added)remember(topic)
