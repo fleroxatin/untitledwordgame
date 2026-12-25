@@ -1,4 +1,4 @@
-import {norm,has,hasStandard,inMain,dictionaryEntry,changeEntry,recountPack,retiredImport} from './dictionary.js'
+import {norm,has,hasStandard,inMain,dictionaryEntry,changeEntry,removeEntries,recountPack,retiredImport} from './dictionary.js'
 import {restoreBiology} from './biology.js'
 import {localData} from './storage.js'
 
@@ -125,17 +125,24 @@ function checkedRow(row){
  return [word,[...new Set(names)],defs]
 }
 function merge(rows,batch=0){
+ const deletions=[]
  for(const [word,topics,defs] of rows){
   if(retiredImport(word,batch))continue
+  // A later row in this packet can restore the same spelling.
+  if(topics!==undefined&&deletions.length){
+   removeEntries(deletions)
+   deletions.length=0
+  }
   // Only originally untagged submissions belong here, never the untagged English dictionary.
   if(topics===undefined||topics.length)missingTopic.delete(word)
   else if(batch&&(!hasStandard(word)||pendingLegacy.has(word)))missingTopic.set(word,batch)
   pendingLegacy.delete(word)
   changed.add(word)
-  if(topics===undefined)changeEntry(word)
+  if(topics===undefined)deletions.push(word)
   else if(Array.isArray(topics))changeEntry(word,topics,defs)
   else changeEntry(word,topics?[topics]:[],defs?[defs]:[])
  }
+ if(deletions.length)removeEntries(deletions)
 }
 function serial(task){
  const run=queue.then(task)

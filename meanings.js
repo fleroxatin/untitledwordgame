@@ -1,4 +1,4 @@
-import {dictionaryEntry,lex} from './dictionary.js'
+import {dictionaryEntry,definitionCodes} from './dictionary.js'
 import {esc} from './effects.js'
 
 // Theme codes in the supplied dictionary format. These are labels, not gameplay topics.
@@ -106,7 +106,7 @@ export function processWord(mean,theme='',types=[]){
 function describe(w){
  const {topics,definitions}=dictionaryEntry(w)
  if(definitions.some(d=>entryMark.test(d)))return processWord(definitions.join(' '),topics)
- const codes=lex.classes&&Object.hasOwn(lex.classes,w)?lex.classes[w].split(' '):[]
+ const codes=definitionCodes(w)?.split(' ')||[]
  const {entries,types}=classify(definitions,codes)
  let html=render(entries,topics.map(themeName))
  if(!definitions.length&&localStorage.uwgNoDefinition==='1')html+=(html?' ':'')+'<em>No definition available</em>'

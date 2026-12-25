@@ -1,22 +1,36 @@
 import {localData} from './storage.js'
 import {chemistryWords} from './chemistry.js'
+import {deflateSync,inflateSync} from './inflate.js'
 
 // Both large dictionaries use a small index over sorted text instead of one object per word.
 const storageKey='uwg-biology-pack-v1'
 let blocks=[],count=0,busy=false
 const places=[]
+const decoder=new TextDecoder(),recent=new Map()
 let placeCount=0
 export const packCount=()=>count
 export const geographyCount=()=>placeCount
-export function addPlaces(text,n){
+function indexBytes(bytes,result,compress=false){
  let start=0
- while(start<text.length){
-  const boundary=text.indexOf('\n',start+4096)
-  const end=boundary===-1?text.length:boundary+1
-  places.push({first:text.slice(start,text.indexOf('\n',start)),text:'\n'+text.slice(start,end)})
+ while(start<bytes.length){
+  const boundary=bytes.indexOf(10,start+(compress?8192:4096))
+  const end=boundary===-1?bytes.length:boundary+1
+  const first=decoder.decode(bytes.subarray(start,bytes.indexOf(10,start)))
+  const chunk=bytes.subarray(start,end)
+  result.push(compress?{first,packed:deflateSync(chunk,{level:1,mem:4})}:{first,bytes:chunk})
   start=end
  }
+}
+export function addPlaces(bytes,n){
+ indexBytes(bytes,places)
  placeCount+=n
+}
+function textOf(block){
+ if(recent.has(block))return recent.get(block)
+ const text='\n'+decoder.decode(block.bytes||inflateSync(block.packed))
+ if(recent.size>=16)recent.delete(recent.keys().next().value)
+ recent.set(block,text)
+ return text
 }
 function blockIndex(blocks,word){
  let lo=0,hi=blocks.length
@@ -29,7 +43,8 @@ function blockIndex(blocks,word){
 }
 function contains(blocks,word){
  if(!blocks.length||!word||word.includes('\n'))return false
- return blocks[blockIndex(blocks,word)]?.text.includes('\n'+word+'\n')??false
+ const block=blocks[blockIndex(blocks,word)]
+ return !!block&&textOf(block).includes('\n'+word+'\n')
 }
 export const inBiology=word=>contains(blocks,word)
 export const inGeography=word=>contains(places,word)
@@ -37,7 +52,7 @@ export const inGeography=word=>contains(places,word)
 function* words(blocks,prefix,after){
  const start=after>prefix?after:prefix
  for(let i=Math.max(0,blockIndex(blocks,start));i<blocks.length;i++){
-  for(const word of blocks[i].text.split('\n')){
+  for(const word of textOf(blocks[i]).split('\n')){
    if(!word||word<=after||word<prefix)continue
    if(!word.startsWith(prefix))return
    yield word
@@ -62,17 +77,17 @@ export function* packWords(topic,prefix,after){
 export function packSample(topic){
  const pool=topic==='Geography'?places:blocks
  if(!pool.length)return ''
- const {text}=pool[Math.floor(Math.random()*pool.length)]
+ const text=textOf(pool[Math.floor(Math.random()*pool.length)])
  const pos=1+Math.floor(Math.random()*(text.length-1))
  const start=text.lastIndexOf('\n',pos-1)+1
  return text.slice(start,text.indexOf('\n',pos))
 }
 async function parse(blob,existing,progress){
- const result=[]
+ const parts=[]
  let added=0,duplicates=0,tail='',prev='',pending=[],size=0,yieldAt=performance.now()+25
  const flush=()=>{
   if(!pending.length)return
-  result.push({first:pending[0],text:'\n'+pending.join('\n')+'\n'})
+  parts.push(new Blob([pending.join('\n')+'\n']))
   pending=[];size=0
  }
  const reader=blob.stream().pipeThrough(new TextDecoderStream('utf-8',{fatal:true})).getReader()
@@ -83,19 +98,16 @@ async function parse(blob,existing,progress){
    tail=done?'':lines.pop()
    if(tail.length>1501)throw Error('Biology pack line is too long.')
    for(let word of lines){
+    word=word.trim().toLowerCase()
     if(!word)continue
-    if(existing){
-     word=word.trim().toLowerCase()
-     if(!word)continue
-     if(word.length>1500||!/^[a-z0-9]+(?: [a-z0-9]+)*$/.test(word))throw Error('Invalid Biology pack line: '+(added+duplicates+1))
-     if(word<prev)throw Error('Large Biology files must be sorted alphabetically (ASCII).')
-     if(word===prev||existing(word)){prev=word;duplicates++;continue}
-     prev=word
-    }
+    if(word.length>1500||!/^[a-z0-9]+(?: [a-z0-9]+)*$/.test(word))throw Error('Invalid Biology pack line: '+(added+duplicates+1))
+    if(word<prev)throw Error('Large Biology files must be sorted alphabetically (ASCII).')
+    if(word===prev||existing(word)){prev=word;duplicates++;continue}
+    prev=word
     pending.push(word)
     added++
     size+=word.length+1
-    if(size>=4096)flush()
+    if(size>=262144)flush()
    }
    if(done)break
    if(performance.now()>=yieldAt){
@@ -106,16 +118,28 @@ async function parse(blob,existing,progress){
   }
  }finally{await reader.cancel().catch(()=>{})}
  flush()
- return {result,added,duplicates}
+ return {blob:new Blob(parts),added,duplicates}
+}
+// Installed packs are already sorted and newline-terminated. Read through
+// the last complete line in each slice, never a second copy of the whole pack.
+async function readBiology(blob){
+ const result=[]
+ let start=0,n=0
+ while(start<blob.size){
+  const bytes=new Uint8Array(await blob.slice(start,start+1048576).arrayBuffer())
+  const end=bytes.lastIndexOf(10)+1
+  if(!end)throw Error('Incomplete Biology pack.')
+  for(let i=0;i<end;i++)if(bytes[i]===10)n++
+  indexBytes(bytes.subarray(0,end),result,true)
+  start+=end
+ }
+ return {blocks:result,count:n}
 }
 export async function restoreBiology(){
  busy=true
  try{
   const blob=await localData(storageKey)
-  if(blob){
-   const pack=await parse(blob)
-   blocks=pack.result;count=pack.added
-  }
+  if(blob)({blocks,count}=await readBiology(blob))
  }finally{busy=false}
 }
 export async function installBiology(file,existing,progress){
@@ -123,11 +147,12 @@ export async function installBiology(file,existing,progress){
  if(file?.size>256*1024*1024)throw Error('Biology packs are limited to 256 MB.')
  busy=true
  try{
-  const {result,added,duplicates}=file?await parse(file,existing,progress):{result:[],added:0,duplicates:0}
+  const {blob,added,duplicates}=file?await parse(file,existing,progress):{blob:null,added:0,duplicates:0}
   if(file&&!added)throw Error('No new Biology entries.')
   // Save the compact, validated data before switching the active index.
-  await localData(storageKey,file?new Blob(result.map(b=>b.text.slice(1))):null)
-  blocks=result;count=added
+  const pack=blob?await readBiology(blob):{blocks:[],count:0}
+  await localData(storageKey,blob)
+  blocks=pack.blocks;count=pack.count
   return {added,duplicates}
  }finally{busy=false}
 }

@@ -6,7 +6,23 @@ export const choice=a=>a[Math.floor(Math.random()*a.length)]
 export const range=n=>Array.from({length:n},(_,i)=>i)
 export const random=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
 export const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=random(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
-export const lex={base:new Set(),tags:new Map(),topics:{},defs:{},keys:[],roundWords:{},targets:{},index:[{},{}]}
+export const lex={tags:new Map(),topics:{},keys:[],roundWords:{},targets:{},index:[{},{}]}
+// Keep the sorted source arrays for lookups. A separate Set only holds live additions.
+const english=[],added=new Set()
+function isBase(w){
+ if(removed.has(w))return false
+ if(added.has(w))return true
+ for(const list of english){
+  let lo=0,hi=list.length
+  while(lo<hi){
+   const mid=(lo+hi)>>>1
+   if(list[mid]<w)lo=mid+1
+   else hi=mid
+  }
+  if(list[lo]===w)return true
+ }
+ return false
+}
 export const common=('apple arrow angel apron ant attic axe bear bridge boat brush bed ball book bell bird bottle bread '+
 'cloud clock candle crown cheese cat car chair cake door desk dog duck drum diamond dragon dress egg eagle elephant earth eye engine envelope fish flower fork flag fire foot farm fruit glass guitar gift gold grape glove gate house heart hill hammer hat horse hand honey ice island iron igloo insect ink jam jacket jet jelly jar juice kite knife key king kettle lemon light leaf lake ladder lamp letter moon mouse money mirror mountain milk mask mushroom nose night nail nest needle net notebook orange ocean onion owl octopus oven pencil piano pizza paper pear planet pearl plate queen quilt quail question rabbit ring robot rocket rain rose river rainbow snake sun star stone snow shoe spoon ship sock tree train turtle tiger table tooth tomato truck umbrella uniform unicorn violin vase volcano village wind water whale window wheel watch xylophone yacht yarn zebra zoo zipper').split(' ')
 async function compressed(name,plain=false){
@@ -14,7 +30,8 @@ async function compressed(name,plain=false){
  if(!res.ok)throw Error(name+' unavailable')
  const b=new Uint8Array(await res.arrayBuffer())
  const body=b[0]===31?new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')):b
- return plain?new Response(body).text():new Response(body).json()
+ const response=new Response(body)
+ return plain?new Uint8Array(await response.arrayBuffer()):response.json()
 }
 let sharedNames=[]
 const glossaryTopics=['IPA','Colors','Geometry Dash']
@@ -25,9 +42,9 @@ export const retiredImport=(word,revision)=>revision<=(retiredChemistry.get(word
 async function loadPlaces(parts){
  // Keep this separate from the English lookup tables and load each part in order.
  for(const {name,count} of parts){
-  const text=await compressed(name,true)
-  if(!text.endsWith('\n'))throw Error('Incomplete Geography data')
-  addPlaces(text,count)
+  const bytes=await compressed(name,true)
+  if(bytes.at(-1)!==10)throw Error('Incomplete Geography data')
+  addPlaces(bytes,count)
  }
 }
 export async function load(progress,{supplements=true}={}){
@@ -43,7 +60,6 @@ export async function load(progress,{supplements=true}={}){
   sharedNames=geography.biology
   topics.Biology.push(...sharedNames)
  }
- const places=geography?loadPlaces(geography.blocks).catch(err=>console.warn('Some Geography names unavailable:',err)):null
  const chemistry=expanded?await compressed('chem10').catch(()=>null):null
  if(chemistry){
   retiredChemistry.clear()
@@ -56,135 +72,155 @@ export async function load(progress,{supplements=true}={}){
    topics.Biology.push(...chemistry.biology)
   }
  }
- const compounds=chemistry?loadChemistry(chemistry).catch(err=>console.warn('Chemistry expansion unavailable:',err)):null
  const extra=expanded?await compressed('english'):[]
  const index=await more
- const glossaries=await loadingGlossaries
+ glossaries=await loadingGlossaries
  for(const [topic,entries] of glossaries){
   if(entries)topics[topic]=[...new Set([...(topics[topic]||[]),...Object.keys(entries)])]
  }
  if(!topics.Chemistry.includes('cyclotetradecaheptaene'))topics.Chemistry.push('cyclotetradecaheptaene')
  lex.topics=topics
  progress('Indexing words…')
+ let yieldAt=performance.now()+16
+ let processed=0
+ async function pause(){
+  await new Promise(r=>setTimeout(r,0))
+  yieldAt=performance.now()+16
+ }
  for(const [name,words] of Object.entries(topics)){
-  for(const w of words)lex.tags.set(w,lex.tags.has(w)?lex.tags.get(w).concat(name):[name])
+  const single=[name]
+  for(const w of words){
+   if(++processed%4096===0&&performance.now()>=yieldAt)await pause()
+   const tags=lex.tags.get(w)
+   lex.tags.set(w,tags?tags.concat(name):single)
+  }
  }
  // All English sources share the main index. Topic words are indexed separately.
  for(const [i,list] of [[0,base],[0,extra],[0,index?.words||[]],[1,lex.tags.keys()]]){
   const index=lex.index[i]
-  let processed=0
   for(const w of list){
-   if(++processed%50000===0)await new Promise(r=>setTimeout(r,0))
-   if(lex.base.has(w))continue
-   if(!i)lex.base.add(w)
+   if(++processed%4096===0&&performance.now()>=yieldAt)await pause()
+   if(isBase(w))continue
    lex.keys.push(w)
    if(!/^[a-z0-9]+$/.test(w))continue
    const first=w[0],end='-'+w.at(-1)
    ;(index[first]??=[]).push(w)
    ;(index[end]??=[]).push(w)
-   if(/^[a-z]+$/.test(w))(lex.roundWords[w.length]??=[]).push(w)
-   if(!i&&w.length>=3&&w.length<=12&&/^[a-z]+$/.test(w)){
+   if(!/^[a-z]+$/.test(w))continue
+   ;(lex.roundWords[w.length]??=[]).push(w)
+   if(!i&&w.length>=3&&w.length<=12){
     ;(lex.targets[first]??=[]).push(w)
    }
   }
+  if(!i&&list.length)english.push(list)
  }
  progress('Loading definitions…')
- const [definitions,notes,classes]=await Promise.all([
-  compressed('definitions'),expanded?compressed('english-notes'):{},
-  expanded?compressed('word-classes').catch(()=>null):null
- ])
- lex.classes=classes
- lex.defs=definitions
- for(const w of Object.keys(notes)){
-  if(!Object.hasOwn(lex.defs,w))lex.defs[w]=notes[w]
-  else lex.defs[w]=[...new Set([...lex.defs[w],...notes[w]])]
- }
- // A shared spelling keeps its English senses and all specialist glosses.
- for(const [,entries] of glossaries){
-  if(!entries)continue
-  for(const w of Object.keys(entries)){
-   const gloss=entries[w]
-   const senses=Object.hasOwn(lex.defs,w)?lex.defs[w]:[]
-   if(!gloss||senses.includes(gloss))continue
-   senses.push(gloss)
-   lex.defs[w]=senses
-   if(lex.classes&&Object.hasOwn(lex.classes,w))lex.classes[w]+=' -'
-  }
- }
- if(places){
+ await loadGlosses()
+ if(geography){
   progress('Loading Geography...')
-  await places
+  await loadPlaces(geography.blocks).catch(err=>console.warn('Some Geography names unavailable:',err))
   // The packed place names are not part of the regular topic index.
   for(const topic of glossaryTopics)for(const w of topics[topic]||[]){
    if(!inGeography(w)||lex.tags.get(w).includes('Geography'))continue
-   lex.tags.get(w).push('Geography')
+   lex.tags.set(w,lex.tags.get(w).concat('Geography'))
    topics.Geography.push(w)
    sharedPlaces.add(w)
    coveredPack.add(w)
   }
  }
- if(compounds){
+ if(chemistry){
   progress('Loading Chemistry...')
-  await compounds
+  await loadChemistry(chemistry).catch(err=>console.warn('Chemistry expansion unavailable:',err))
  }
  lex.chemistryUnavailable=expanded&&!chemistryCount()
- senseBlocks=index?.parts.flatMap(part=>part.blocks.map(([first,last,start,size])=>({first,last,start,size,part})))||[]
+ senseBlocks=blockIndex(index?.parts||[])
  lex.ready=true
 }
 
 // Keep the new glosses compressed until a word is viewed. Simultaneous requests
 // for the same range share a download, and only a few decoded blocks stay hot.
-let senseBlocks=[]
+let glossBlocks=[],senseBlocks=[],glossaries=[]
+const overrides=new Map(),empty=[[],'']
 const resolved=new Set(),pending=new Map(),decoded=new Map(),decoder=new TextDecoder()
-async function readSenses(block){
- if(decoded.has(block))return decoded.get(block)
- const {part,start,size}=block
- if(!part.data){
-  part.data=fetch(part.file,{signal:AbortSignal.timeout(20000)}).then(async res=>{
-   if(!res.ok)throw Error('Dictionary range unavailable')
-   const data=new Uint8Array(await res.arrayBuffer())
-   if(data.length!==part.bytes)throw Error('Incomplete dictionary range')
-   return data
-  }).catch(err=>{delete part.data;throw err})
+function blockIndex(parts){
+ return parts.flatMap(part=>part.blocks.map(([first,last,start,size])=>({first,last,start,size,part})))
+}
+function findBlock(blocks,w){
+ let lo=0,hi=blocks.length
+ while(lo<hi){
+  const mid=(lo+hi)>>>1
+  if(blocks[mid].last<w)lo=mid+1
+  else hi=mid
  }
- const bytes=await part.data
+ const block=blocks[lo]
+ if(block&&w>=block.first)return block
+}
+async function readPart(part){
+ const res=await fetch(part.file,{signal:AbortSignal.timeout(30000)})
+ if(!res.ok)throw Error('Dictionary range unavailable')
+ const data=new Uint8Array(await res.arrayBuffer())
+ if(data.length!==part.bytes)throw Error('Incomplete dictionary range')
+ return data
+}
+async function loadGlosses(){
+ const parts=await compressed('glosses')
+ await Promise.all(parts.map(async part=>{part.bytesView=await readPart(part)}))
+ glossBlocks=blockIndex(parts)
+}
+function decode(block,bytes){
  if(decoded.has(block))return decoded.get(block)
+ const {start,size}=block
  const entries=JSON.parse(decoder.decode(inflateSync(bytes.subarray(start,start+size))))
  if(decoded.size>=8)decoded.delete(decoded.keys().next().value)
  decoded.set(block,entries)
  return entries
 }
+async function readSenses(block){
+ const {part}=block
+ part.data??=readPart(part).catch(err=>{delete part.data;throw err})
+ return decode(block,await part.data)
+}
+// Core definitions are already local, but only the viewed blocks become JS objects.
+function wordData(w){
+ if(overrides.has(w))return overrides.get(w)
+ if(removed.has(w))return empty
+ const block=findBlock(glossBlocks,w)
+ const entries=block&&decode(block,block.part.bytesView)
+ let [defs,codes]=entries&&Object.hasOwn(entries,w)?entries[w]:empty
+ for(const [,glossary] of glossaries){
+  if(!glossary||!Object.hasOwn(glossary,w))continue
+  const gloss=glossary[w]
+  if(!gloss||defs.includes(gloss))continue
+  defs=defs.concat(gloss)
+  if(codes)codes+=' -'
+ }
+ return [defs,codes]
+}
+export const definitionCodes=w=>wordData(w)[1]
 export function expandWord(w){
  if(resolved.has(w)||!senseBlocks.length)return
  if(pending.has(w))return pending.get(w)
- let lo=0,hi=senseBlocks.length
- while(lo<hi){
-  const mid=(lo+hi)>>>1
-  if(senseBlocks[mid].last<w)lo=mid+1
-  else hi=mid
- }
- const block=senseBlocks[lo]
- if(!block||w<block.first)return
+ const block=findBlock(senseBlocks,w)
+ if(!block)return
  const result=readSenses(block).then(entries=>{
   // A signed admin change can arrive while the range is in flight.
   if(resolved.has(w)||!has(w))return false
   resolved.add(w)
   if(!Object.hasOwn(entries,w))return false
-  const values=entries[w],defs=Object.hasOwn(lex.defs,w)?lex.defs[w].slice():[]
-  lex.classes??=Object.create(null)
-  const codes=Object.hasOwn(lex.classes,w)?lex.classes[w].split(' '):Array(defs.length).fill('-')
+  const [original,classes]=wordData(w)
+  const values=entries[w],defs=original.slice()
+  const codes=classes?classes.split(' '):Array(defs.length).fill('-')
   for(let i=0;i<values.length;i+=2){
    codes.push(values[i])
    defs.push(values[i+1])
   }
-  lex.classes[w]=codes.join(' ')
-  lex.defs[w]=defs
+  overrides.set(w,[defs,codes.join(' ')])
   return true
  }).finally(()=>pending.delete(w))
  pending.set(w,result)
  return result
 }
-export const hasStandard=w=>lex.base.has(w)||lex.tags.has(w)
+export const hasStandard=w=>lex.tags.has(w)||isBase(w)
 const removed=new Set(),coveredPack=new Set(),usual=new Set(common)
 export const visiblePackWord=w=>!removed.has(w)&&!hasStandard(w)
 const builtInPack=w=>inGeography(w)||inChemistry(w)
@@ -206,7 +242,7 @@ export function recountPack(changed){
  // follow the pack when it is replaced, without undoing explicit admin edits.
  for(const w of localBiologyTags){
   if(changed.has(w))continue
-  unlink(lex.tags.get(w),'Biology')
+  lex.tags.set(w,lex.tags.get(w).filter(t=>t!=='Biology'))
   unlink(lex.topics.Biology,w)
  }
  localBiologyTags.clear()
@@ -217,28 +253,49 @@ export function recountPack(changed){
    coveredPack.add(w)
    const tags=lex.tags.get(w)
    if(tags.includes('Biology'))continue
-   tags.push('Biology')
+   lex.tags.set(w,tags.concat('Biology'))
    lex.topics.Biology.push(w)
    localBiologyTags.add(w)
   }
  }
  for(const w of changed)if(inBiology(w)||builtInPack(w))coveredPack.add(w)
 }
-export const dictionaryEntry=w=>({word:w,topics:topicsFor(w),definitions:Object.hasOwn(lex.defs,w)?lex.defs[w]:[]})
+export const dictionaryEntry=w=>({word:w,topics:topicsFor(w),definitions:wordData(w)[0]})
 
-function unlink(list,w){
+function unlink(list,w,affected){
+ if(affected){
+  if(list?.length)affected.add(list)
+  return
+ }
  const i=list?.indexOf(w)
  if(i>=0)list.splice(i,1)
 }
+// Compact each affected index once, in place, instead of shifting millions
+// of entries per deletion when a signed import is rolled back.
+export function removeEntries(words){
+ if(words.length===1)return changeEntry(words[0])
+ const affected=new Set(),deleted=new Set(words)
+ for(const w of deleted)changeEntry(w,undefined,undefined,affected)
+ for(const list of affected){
+  let write=0
+  for(let i=0;i<list.length;i++){
+   if(!deleted.has(list[i]))list[write++]=list[i]
+  }
+  list.length=write
+ }
+ for(const [tag,list] of Object.entries(lex.topics)){
+  if(!list.length&&affected.has(list))delete lex.topics[tag]
+ }
+}
 // Only membership changes touch the large gameplay indexes. Metadata edits leave them in place.
-function membership(w,base,add){
+function membership(w,base,add,affected){
  const update=(obj,key)=>{
   if(add)(obj[key]??=[]).push(w)
-  else unlink(obj[key],w)
+  else unlink(obj[key],w,affected)
  }
  if(add)lex.keys.push(w)
- else unlink(lex.keys,w)
- if(base)lex.base[add?'add':'delete'](w)
+ else unlink(lex.keys,w,affected)
+ if(base)added[add?'add':'delete'](w)
  if(!/^[a-z0-9]+$/.test(w))return
  const index=lex.index[base?0:1]
  update(index,w[0]);update(index,'-'+w.at(-1))
@@ -246,29 +303,30 @@ function membership(w,base,add){
  update(lex.roundWords,w.length)
  if(base&&w.length>=3&&w.length<=12)update(lex.targets,w[0])
 }
-export function changeEntry(w,tags,definitions){
+export function changeEntry(w,tags,definitions,affected){
  resolved.add(w)
- const exists=hasStandard(w),base=lex.base.has(w)
+ const base=isBase(w),exists=base||lex.tags.has(w)
  // A topic-only edit keeps the original classification. Never label replacement text by position.
- if(lex.classes&&Object.hasOwn(lex.classes,w)){
-  const oldText=lex.defs[w],codes=lex.classes[w].split(' ')
-  if(!tags||!definitions.length)delete lex.classes[w]
-  else lex.classes[w]=definitions.map(text=>codes[oldText.indexOf(text)]||'-').join(' ')
+ let classes=''
+ if(exists&&tags&&definitions.length){
+  const [oldText,oldCodes]=wordData(w)
+  const codes=oldCodes.split(' ')
+  if(oldCodes)classes=definitions.map(text=>codes[oldText.indexOf(text)]||'-').join(' ')
  }
  if(inBiology(w)||builtInPack(w))coveredPack.add(w)
  const old=lex.tags.get(w)||[]
  for(const tag of old){
   if(tags?.includes(tag))continue
   const list=lex.topics[tag]
-  unlink(list,w)
+  unlink(list,w,affected)
   if(!list.length)delete lex.topics[tag]
  }
  if(!tags){
-  if(exists)membership(w,base,false)
+  if(exists)membership(w,base,false,affected)
   removed.add(w)
-  unlink(common,w)
+  unlink(common,w,affected)
   lex.tags.delete(w)
-  delete lex.defs[w]
+  overrides.delete(w)
   return
  }
  removed.delete(w)
@@ -281,8 +339,7 @@ export function changeEntry(w,tags,definitions){
  for(const tag of tags)if(!old.includes(tag))(lex.topics[tag]??=[]).push(w)
  if(tags.length)lex.tags.set(w,tags)
  else lex.tags.delete(w)
- if(definitions.length)lex.defs[w]=definitions
- else delete lex.defs[w]
+ overrides.set(w,definitions.length?[definitions,classes]:empty)
 }
 export function target(letter,length=0,exclude=new Set(),long=false,short=false){
  const allowed=w=>!exclude.has(w)&&(!length||w.length===length)&&(!long||w.length>=10)&&(!short||w.length<=9)
@@ -291,7 +348,7 @@ export function target(letter,length=0,exclude=new Set(),long=false,short=false)
  if(good.length&&Math.random()<.65)return choice(good)
  for(let i=0;i<100&&pool.length;i++){
   const w=choice(pool)
-  if(allowed(w)&&lex.defs[w])return w
+  if(allowed(w)&&wordData(w)[0].length)return w
  }
  return choice(good)||pool.find(allowed)
 }
