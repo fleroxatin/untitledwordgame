@@ -157,6 +157,15 @@ for(const file of readdirSync(listDir).sort()){
   }
  }
 }
+// Reviewed place names bypass the wiki page filters: DELETE is a real difficulty.
+const studio=JSON.parse(readFileSync(new URL('./etoh-studio.json',import.meta.url)))
+for(const [place,words] of Object.entries(studio)){
+ for(const word of words){
+  assert.ok(word && cleanWord(word)===word && word.toLowerCase()===word,word)
+  if(!entries.has(word))entries.set(word,{sources:new Set()})
+  entries.get(word).sources.add(place)
+ }
+}
 const result=Object.create(null)
 // Several project abbreviations are also unrelated tower redirects.
 const projects={
@@ -184,6 +193,8 @@ writeFileSync('EToH-sources.txt',[
  'For attribution and revisions open the listed wiki, select an article and view its history.',
  'Article names, redirects, chart names and selected table labels were normalized and deduplicated.',
  'Roblox experiences: public badge titles. Project abbreviations include older JToH spellings.',
+ 'Studio names: tools/etoh-studio.json (normalized difficulty folders, portal titles and structure types).',
+ ...Object.entries(studio).map(([place,words])=>place+' | '+words.length+' terms before cross-source deduplication'),
  'No article bodies, artwork or audio are distributed.',
  'Discovery: '+link('jtohs-joke-towers','List of EJT Related Wikis'),
  'Discovery: '+link('jtohs-joke-towers','List of EToH Fangame Wikis'),

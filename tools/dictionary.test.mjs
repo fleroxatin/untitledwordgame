@@ -37,6 +37,24 @@ test('EToH fan names, project aliases and chart terms are searchable',()=>{
  assert.ok(Object.keys(terms).length>25000)
 })
 
+test('Studio difficulties and portal titles are included in EToH Fan Creations',()=>{
+ const terms=load('etoh-fan-creations')
+ const places=JSON.parse(read('tools/etoh-studio.json'))
+ for(const words of Object.values(places)){
+  assert.deepEqual(words,[...new Set(words)].sort())
+  for(const word of words){
+   assert.equal(wordKey(word),word)
+   assert.match(word,/[a-z0-9]/)
+   assert.ok(Object.hasOwn(terms,word),word)
+  }
+ }
+ assert.ok(terms.delete)
+ assert.match(terms['unknown super ultra hyper massive galaxy error'],/Advanced Obby Practice/)
+ assert.match(terms['zenith mega great combination'],/Great Showcase/)
+ assert.match(terms['zeta side b'],/GCoCIaND/)
+ assert.ok(!Object.hasOwn(terms,'floor 159 universal error'))
+})
+
 test('English compounds and apostrophe spellings are playable on an A turn',()=>{
  const words=load('english')
  const examples=['afterblessing','ablebodiedness','aspergers',"'akohekohe",'akohekohe']

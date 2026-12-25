@@ -5,6 +5,10 @@ https://creativecommons.org/licenses/by-sa/3.0/ and https://creativecommons.org/
 For attribution and revisions open the listed wiki, select an article and view its history.
 Article names, redirects, chart names and selected table labels were normalized and deduplicated.
 Roblox experiences: public badge titles. Project abbreviations include older JToH spellings.
+Studio names: tools/etoh-studio.json (normalized difficulty folders, portal titles and structure types).
+Advanced Obby Practice: Reborn | 258 terms before cross-source deduplication
+Great Showcase of Every JJT Difficulty | 635 terms before cross-source deduplication
+GCoCIaND: Revamp | 449 terms before cross-source deduplication
 No article bodies, artwork or audio are distributed.
 Discovery: https://jtohs-joke-towers.fandom.com/wiki/List_of_EJT_Related_Wikis
 Discovery: https://jtohs-joke-towers.fandom.com/wiki/List_of_EToH_Fangame_Wikis
