@@ -436,7 +436,8 @@ dialog:has(#botSettings){width:min(390px,94%)}
  #round{height:50px;padding-top:25px}
 }
 @media(min-width:671px){
- #shell{max-height:750px}
+ body{display:flex;flex-direction:column}
+ #shell{max-height:750px;margin-block:auto}
  #shell.inroom:has(.roomBoard){grid-template-columns:clamp(200px,21%,262px) minmax(0,1fr);grid-template-rows:37px 31px minmax(0,1fr) clamp(180px,28 * var(--vh),250px)}
  #shell:has(.roomBoard) #profile{display:flex;flex-direction:column}
  #shell.inroom nav{width:100%;gap:0}
