@@ -148,6 +148,18 @@ function messages(){
 let predict=localStorage.uwgPredict==='1',queued=''
 const played=new Set()
 const canPredict=()=>s&&chain.includes(s.cfg.mode)&&!movie&&!local()?.spec&&!local()?.lost
+const canAnswer=()=>!!s&&!movie&&s.phase!=='waiting'&&!local()?.spec&&s.artist!==id&&!local()?.lost
+const restrictClipboard=()=>canAnswer()&&!chatMode&&s.cfg.allowCopyPaste!==true
+let answerField=false
+function blockTransfer(event){
+ if(!restrictClipboard())return
+ event.preventDefault()
+ status('Copy/paste is off for answers in this room.')
+}
+for(const type of ['copy','cut','paste','drop'])input.addEventListener(type,blockTransfer)
+input.addEventListener('beforeinput',event=>{
+ if(/^insertFrom(Paste|Drop|Yank)/.test(event.inputType))blockTransfer(event)
+})
 function predictionEvent(e){
  if(['GameStart','RoundStart','over','waiting','stopped'].includes(e.type)){queued='';played.clear()}
  if(e.type==='word')played.add(e.w)
@@ -172,7 +184,10 @@ function controls(){
   messages()
   return
  }
- const play=!!s&&s.phase!=='waiting',can=play&&!local()?.spec&&local()?.id!==s.artist&&!local()?.lost
+ const can=canAnswer()
+ // The chat and answer channels share a textbox. Never carry pasted chat into a turn.
+ if(!answerField&&restrictClipboard())input.value=''
+ answerField=can&&!chatMode
  $('#channel').hidden=!can
  $('#channel').textContent=chatMode?'Word':'Chat'
  $('#footHead strong').innerHTML=icon('MessageCircle')+' Chat'
@@ -254,6 +269,7 @@ const modeSamples={
 function settings(){
  if(s&&(!own()||s.phase!=='waiting'))return
  const v=s?.cfg||defaults
+ const rules=admin.unlocked()?[...missionRules,['allowCopyPaste','Allow copy/paste']]:missionRules
  popup(s?'Room settings':'Create room','<form id="config">'+
  '<label class="modeRow">Room name<input name="title" maxlength="42" required value="'+esc(v.title)+'"></label>'+
  '<label class="modeRow">Password<input name="lock" type="password" autocomplete="new-password" maxlength="32" placeholder="Optional" value="'+esc(secret)+'"></label>'+
@@ -264,7 +280,7 @@ function settings(){
  '<label class="modeRow" id="quiz">Quiz topic<select name="quiz">'+[['elements','Chemical element symbols'],['roman','Roman numerals'],['squares','Square numbers']].map(([k,l])=>option(k,l,v.quiz)).join('')+'</select></label>'+
  '<label class="modeRow">Rounds<input name="rounds" type="number" inputmode="numeric" min="1" max="'+Number.MAX_SAFE_INTEGER+'" step="1" required value="'+v.rounds+'"></label>'+
  '<label class="modeRow">Round time<select name="time">'+times.map(t=>option(t,t+'s',v.time,'style="color:'+(tints[t]||'#222')+'"')).join('')+'</select></label>'+
- '<div class="modeRow" role="group" aria-labelledby="rulesLabel"><span id="rulesLabel">Special rules</span><div class="checks">'+missionRules.map(([k,l])=>'<label><input type="checkbox" name="'+k+'" '+(v[k]?'checked':'')+'>'+l+'</label>').join('')+'</div></div>'+
+ '<div class="modeRow" role="group" aria-labelledby="rulesLabel"><span id="rulesLabel">Special rules</span><div class="checks">'+rules.map(([k,l])=>'<label><input type="checkbox" name="'+k+'" '+(v[k]?'checked':'')+'>'+l+'</label>').join('')+'</div></div>'+
  '<div id="warning" role="alert"></div><div class="dialogActions"><button type="submit">'+(s?'Save':'Create')+'</button></div></form>')
  const form=$('#config'),f=form.elements
  const adjust=()=>{
@@ -291,6 +307,7 @@ function settings(){
   e.preventDefault()
   let cfg={...Object.fromEntries(new FormData(form)),topics:new FormData(form).getAll('topics')}
   for(const [k] of missionRules)cfg[k]=f[k].checked
+  cfg.allowCopyPaste=admin.unlocked()&&f.allowCopyPaste?f.allowCopyPaste.checked:v.allowCopyPaste===true
   for(let k of ['capacity','rounds','time'])cfg[k]=Number(cfg[k])
   if(s&&cfg.capacity<s.players.length){$('#warning').textContent='Not enough slots for current players.';return}
   if(cfg.long&&['panel_flip','five_letter_relay'].includes(cfg.mode)){$('#warning').textContent='Five-letter modes require short words.';return}
@@ -1130,7 +1147,7 @@ $('#entry').onsubmit=e=>{
   lobbyChat.push({at:Date.now(),name:me.name,text})
   if(lobbyChat.length>50)lobbyChat.shift()
   messages();net.lobby(text)
- }else if(chatMode||local()?.spec||s.phase==='waiting'||s.artist===id||local()?.lost){
+ }else if(chatMode||!canAnswer()){
   if(local()?.muted)return status('You are muted in this room.')
   send({type:'chat',text})
  }

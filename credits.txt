@@ -361,6 +361,10 @@ Sanzo Wada and other palettes. See Colors-sources.txt for credits and licenses.
 Geometry Dash dictionary: public level lists, yusp48's rated level catalogue,
 and Geometry Dash Wiki contributors. See Geometry-Dash-sources.txt for details.
 
+EToH Fan Creations: Fandom community contributors (CC BY-SA), EToH fan
+project directories, difficulty charts and public Roblox badge titles.
+Source links, attribution, and scope: EToH-sources.txt
+
 DWYL words_alpha: https://github.com/dwyl/english-words
 This is free and unencumbered software released into the public domain.
 

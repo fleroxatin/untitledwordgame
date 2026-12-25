@@ -1,0 +1,293 @@
+EToH Fan Creations | UWG
+
+Adapted from Fandom community contributors, CC BY-SA: https://www.fandom.com/licensing
+https://creativecommons.org/licenses/by-sa/3.0/ and https://creativecommons.org/licenses/by-sa/4.0/
+For attribution and revisions open the listed wiki, select an article and view its history.
+Article names, redirects, chart names and selected table labels were normalized and deduplicated.
+Roblox experiences: public badge titles. Project abbreviations include older JToH spellings.
+No article bodies, artwork or audio are distributed.
+Discovery: https://jtohs-joke-towers.fandom.com/wiki/List_of_EJT_Related_Wikis
+Discovery: https://jtohs-joke-towers.fandom.com/wiki/List_of_EToH_Fangame_Wikis
+Closed and unavailable wikis are not full archives. Too Hard and Way Too Hard include successor charts.
+Rebuild: node tools/fetch-etoh.mjs CACHE; node tools/fetch-etoh-lists.mjs CACHE;
+node tools/build-etoh.mjs CACHE CHEERIO_PROJECT (folder with cheerio installed).
+
+Wiki directories (articles / redirects, before filtering):
+Arc's Community Towers of Hell & Tower Creator | 142 / 9 | https://actoh-tc-official.fandom.com/wiki/Special:AllPages
+Addison's Classic Tower | 12 / 1 | https://addisons-classic-tower.fandom.com/wiki/Special:AllPages
+Aek's Hellscape Steeples | 141 / 7 | https://aeks-hellscape-steeples.fandom.com/wiki/Special:AllPages
+Awfully Hard Towers | 24 / 2 | https://aht.fandom.com/wiki/Special:AllPages
+Alex's Towers of Treachery | 34 / 1 | https://alexs-towers-of-treachery.fandom.com/wiki/Special:AllPages
+Alter's Perfect Towers | 23 / 1 | https://alterstowersxd.fandom.com/wiki/Special:AllPages
+An Average NEAT Project | 84 / 25 | https://an-average-neat-project.fandom.com/wiki/Special:AllPages
+An0nymous' Cool Steeples | 43 / 18 | https://anonymous-cool-steeples.fandom.com/wiki/Special:AllPages
+Another JToH RPG Official | 16 / 1 | https://another-jtoh-rpg-official.fandom.com/wiki/Special:AllPages
+Ashtro's Tower Game | 22 / 1 | https://atg-official.fandom.com/wiki/Special:AllPages
+Anno's Tantrum Machine | 47 / 2 | https://atmroblox.fandom.com/wiki/Special:AllPages
+Another’s Towers of Stupidity (AToS) | 714 / 547 | https://atos.fandom.com/wiki/Special:AllPages
+Aubrey's Towers of Chaos | 67 / 8 | https://aubreys-towers-of-chaos.fandom.com/wiki/Special:AllPages
+Azi's House of Soul Crushing Towers | 360 / 40 | https://azis-house-of-soul-crushing-towers.fandom.com/wiki/Special:AllPages
+Best's Amazing Towers | 36 / 2 | https://bests-amazing-towers.fandom.com/wiki/Special:AllPages
+Box land: revamp | 14 / 1 | https://blr.fandom.com/wiki/Special:AllPages
+Box land | 37 / 2 | https://box-land-2.fandom.com/wiki/Special:AllPages
+Bloon's Spires of Pain | 37 / 11 | https://bsop.fandom.com/wiki/Special:AllPages
+Buffed Towers | 19 / 2 | https://buffed-towers.fandom.com/wiki/Special:AllPages
+Caleb's Soul Crushing Domain | 41 / 3 | https://calebs-soul-crushing-domain.fandom.com/wiki/Special:AllPages
+Community's Weird Towers | 58 / 3 | https://communitys-weird-towers.fandom.com/wiki/Special:AllPages
+Confusing Cylinders | 235 / 101 | https://confusing-cylinders.fandom.com/wiki/Special:AllPages
+Cris' Rooms of Rushed | 125 / 3 | https://cror.fandom.com/wiki/Special:AllPages
+Crow's Towers Of Hell Wki | 97 / 3 | https://crows-towers-of-hell-wki.fandom.com/wiki/Special:AllPages
+Caleb's Soul Crushing Domain | 20 / 4 | https://cscd.fandom.com/wiki/Special:AllPages
+Caleb’s Soul Crushing Domain (CSCD) | 357 / 236 | https://cscdroblox.fandom.com/wiki/Special:AllPages
+Cool's Towers of Hell Project | 61 / 7 | https://ctoh-project-roblox.fandom.com/wiki/Special:AllPages
+Default's Greatest Towers Official | 110 / 4 | https://defaults-greatest-towers-official.fandom.com/wiki/Special:AllPages
+Democratically Elected Towers of Hell | 149 / 88 | https://democratically-elected-towers-of-hell.fandom.com/wiki/Special:AllPages
+Destruction’s Irritatingly Random Towers | 64 / 25 | https://destructions-irritatingly-random-towers.fandom.com/wiki/Special:AllPages
+Detective's Towers of Doom | 20 / 8 | https://detectives-towers-of-doom.fandom.com/wiki/Special:AllPages
+Difficulties Harder Than TFD | 25 / 1 | https://difficulties-higher-than-the-final-difficulty.fandom.com/wiki/Special:AllPages
+Difficulty Chart | 42 / 4 | https://difficulty-chart.fandom.com/wiki/Special:AllPages
+Difficulty Fling | 30 / 5 | https://difficulty-fling.fandom.com/wiki/Special:AllPages
+Difficulty Graveyard | 34 / 1 | https://difficulty-graveyard.fandom.com/wiki/Special:AllPages
+DBP's Towers of Chaos | 76 / 44 | https://dtoc.fandom.com/wiki/Special:AllPages
+Dubstep's Time Wasting Towers | 91 / 12 | https://dubsteps-time-wasting-towers.fandom.com/wiki/Special:AllPages
+Dud's Chart | 16 / 1 | https://duds-chart.fandom.com/wiki/Special:AllPages
+Eloi's Artistic Towers | 32 / 2 | https://eat-the-obby.fandom.com/wiki/Special:AllPages
+Ecde6's Spires of Tyranny | 70 / 5 | https://ecde6s-spires-of-tyranny.fandom.com/wiki/Special:AllPages
+Effortful's Random Stuff Community | 373 / 34 | https://effortfuls-random-stuff.fandom.com/wiki/Special:AllPages
+EJT's Above Impossible: Revamped | 39 / 4 | https://ejt-above-impossible-revamped.fandom.com/wiki/Special:AllPages
+EJT: Eternally Impossible | 32 / 1 | https://ejt-eternally-impossible.fandom.com/wiki/Special:AllPages
+EJT: Eternally Pure Impossibility | 19 / 1 | https://ejt-eternally-pure-impossibility.fandom.com/wiki/Special:AllPages
+EJT Expansion | 23 / 2 | https://ejt-expansion.fandom.com/wiki/Special:AllPages
+EJT Supremely Impossible | 5 / 2 | https://ejt-supremely-impossible.fandom.com/wiki/Special:AllPages
+EJT Unendingly Impossible | 8 / 1 | https://ejt-unendingly-impossible.fandom.com/wiki/Special:AllPages
+EJT's Endless Difficulties | 37 / 5 | https://ejts-endless-difficulties.fandom.com/wiki/Special:AllPages
+EJT's Too Too Too Hard | 32 / 2 | https://et3hrevamped.fandom.com/wiki/Special:AllPages
+Eternal Perishing's Home | 105 / 23 | https://eternal-perishings-home.fandom.com/wiki/Special:AllPages
+Exwum's Towers of Expertise | 44 / 1 | https://etoe.fandom.com/wiki/Special:AllPages
+Etoh 3xl | 5 / 1 | https://etoh-3xl.fandom.com/wiki/Special:AllPages
+EToH in Minecraft | 106 / 87 | https://etoh-mc.fandom.com/wiki/Special:AllPages
+EToH's Miscellaneous Content | 642 / 181 | https://etoh-misc.fandom.com/wiki/Special:AllPages
+EToH RNG: Reborn | 14 / 1 | https://etoh-rng-reborn.fandom.com/wiki/Special:AllPages
+EToH RNG | 220 / 29 | https://etoh-rng.fandom.com/wiki/Special:AllPages
+EToH XL | 502 / 408 | https://etoh-xl.fandom.com/wiki/Special:AllPages
+EToH XS | 92 / 45 | https://etoh-xs.fandom.com/wiki/Special:AllPages
+EToH XXL Official | 181 / 116 | https://etoh-xxl-official.fandom.com/wiki/Special:AllPages
+EToH 7XS | 64 / 47 | https://etoh7xs.fandom.com/wiki/Special:AllPages
+EToH B-Sides | 43 / 29 | https://etohbsides.fandom.com/wiki/Special:AllPages
+EToH's Difficulty Collections | 29 / 2 | https://etohs-difficulty-collections.fandom.com/wiki/Special:AllPages
+EToH’s Post-Finality Difficulties | 91 / 18 | https://etohs-postfinality-difficulties.fandom.com/wiki/Special:AllPages
+Evileds Unorthodox Towers | 105 / 11 | https://eut.fandom.com/wiki/Special:AllPages
+EZ's Towers of Easiness | 64 / 2 | https://eztoe.fandom.com/wiki/Special:AllPages
+Ferdinand's towers of hecc | 68 / 19 | https://ferdinands-towers-of-hecc.fandom.com/wiki/Special:AllPages
+Flop's Quirky Mini Structure Domain | 75 / 3 | https://flops-quirky-mini-structure-domain.fandom.com/wiki/Special:AllPages
+Flow's Towers of Hell | 65 / 3 | https://ftoh.fandom.com/wiki/Special:AllPages
+Garbage Towers | 23 / 1 | https://garbage-towers.fandom.com/wiki/Special:AllPages
+Gawd's Awful Towers | 150 / 45 | https://gat.fandom.com/wiki/Special:AllPages
+Glisterr's Mortifying Tower Lobby | 15 / 1 | https://glisterrs-mortifying-tower-lobby.fandom.com/wiki/Special:AllPages
+GreatBear’s Noob Zone Towers | 140 / 9 | https://gnzt.fandom.com/wiki/Special:AllPages
+Goose's Random Obbies | 264 / 4 | https://gooses-random-obbies.fandom.com/wiki/Special:AllPages
+Hecc Defense: Redux | 185 / 26 | https://hecc-defense-redux.fandom.com/wiki/Special:AllPages
+H's Towers of Heaven | 39 / 1 | https://hs-towers-of-heaven.fandom.com/wiki/Special:AllPages
+I Hate School's Ultimate Towers of Pain | 137 / 15 | https://i-hate-schools-ultimate-towers-of-pain.fandom.com/wiki/Special:AllPages
+Invisible's Towers of Doom Encyclopedia | 35 / 1 | https://invisibles-towers-of-doom-encyclopedia.fandom.com/wiki/Special:AllPages
+Iphone's NEAT Variations | 6 / 1 | https://iphones-neat-variations.fandom.com/wiki/Special:AllPages
+Jet's Towers of Absolute Hell | 13 / 1 | https://jets-towers-of-absolute-hell.fandom.com/wiki/Special:AllPages
+JJT All Charts | 281 / 4 | https://jjt-all-charts.fandom.com/wiki/Special:AllPages
+JJT But Better (Not Official) | 27 / 2 | https://jjt-but-better-not-official.fandom.com/wiki/Special:AllPages
+JJT: Most Difficulties: Reincarnated | 85 / 12 | https://jjt-most-difficulties-reincarnated.fandom.com/wiki/Special:AllPages
+JJT's Below Negative | 33 / 2 | https://jjts-below-negative.fandom.com/wiki/Special:AllPages
+JJT's Fan | 24 / 1 | https://jjts-fan.fandom.com/wiki/Special:AllPages
+JJT's Too Hard: Revamped | 170 / 17 | https://jjts-too-hard-revamped.fandom.com/wiki/Special:AllPages
+JJT’s Way too Purely Impossible | 76 / 7 | https://jjts-way-too-purely-impossible.fandom.com/wiki/Special:AllPages
+Jjt's Way Too Truest Harder | 17 / 1 | https://jjts-way-too-truest-harder.fandom.com/wiki/Special:AllPages
+Jk's Pathetic Steeples | 68 / 6 | https://jks-pathetic-steeples.fandom.com/wiki/Special:AllPages
+JToH's tㅤㅤㅤㅤㅤㅤㅤㅤㅤoo Easy: Revamp | 48 / 3 | https://jterevamp.fandom.com/wiki/Special:AllPages
+JToH's Too Hard: Revamp | 86 / 2 | https://jth-revamp.fandom.com/wiki/Special:AllPages
+JTOH Above Impossible | 147 / 5 | https://jtoh-above-impossible.fandom.com/wiki/Special:AllPages
+JToH Difficulty's: Endless Possibility's | 44 / 2 | https://jtoh-difficultys-endless-possibilitys.fandom.com/wiki/Special:AllPages
+Jtoh in Scratch | 228 / 10 | https://jtoh-in-scratch.fandom.com/wiki/Special:AllPages
+Jtoh Joke Towers: Spam Edition | 153 / 4 | https://jtoh-joke-towers-spam-edition.fandom.com/wiki/Special:AllPages
+JToH Most Difficulties | 175 / 6 | https://jtoh-most-difficulties.fandom.com/wiki/Special:AllPages
+Juke's Towers of Hell RPG | 49 / 9 | https://jtoh-rpg.fandom.com/wiki/Special:AllPages
+JTOH Way Too Impossible | 45 / 4 | https://jtoh-way-too-impossible.fandom.com/wiki/Special:AllPages
+JToH XXS Project | 193 / 127 | https://jtoh-xxs-project.fandom.com/wiki/Special:AllPages
+Proxy's Master Towers | 51 / 1 | https://jtohfanproxymastertowers.fandom.com/wiki/Special:AllPages
+Juke's Towers of Hell: Revamped | 78 / 7 | https://jtohrevamped.fandom.com/wiki/Special:AllPages
+JToH’S Beyond Measurement | 39 / 4 | https://jtohs-beyond-measurement.fandom.com/wiki/Special:AllPages
+EToH’s Custom Chart | 238 / 27 | https://jtohs-custom-chart.fandom.com/wiki/Special:AllPages
+EToH’s Easiest Towers (EET) | 88 / 18 | https://jtohs-easiest-towers.fandom.com/wiki/Special:AllPages
+JToHs Endlessly Beyond | 54 / 6 | https://jtohs-endlessly-beyond.fandom.com/wiki/Special:AllPages
+EToH’s Hardest Towers (EHT) | 529 / 72 | https://jtohs-hardest-towers.fandom.com/wiki/Special:AllPages
+JToHs Impossible Towers | 59 / 7 | https://jtohs-impossible-towers.fandom.com/wiki/Special:AllPages
+JToH's Infinitely Hard Towers | 34 / 2 | https://jtohs-infinitely-hard-towers.fandom.com/wiki/Special:AllPages
+EToH’s Joke Towers (EJT) | 2181 / 507 | https://jtohs-joke-towers.fandom.com/wiki/Special:AllPages
+EToH’s Post-Finality Difficulties | 91 / 18 | https://jtohs-postfinality-difficulties.fandom.com/wiki/Special:AllPages
+JToH's Purely Impossible Difficulties | 128 / 16 | https://jtohs-purely-impossible-difficulties.fandom.com/wiki/Special:AllPages
+JToHs Seriously Too Hard | 20 / 7 | https://jtohs-seriously-too-hard.fandom.com/wiki/Special:AllPages
+JToH's Too Easy: The Squeakquel | 561 / 39 | https://jtohs-too-easy-the-squeakquel.fandom.com/wiki/Special:AllPages
+JToH's Too Too Easy | 274 / 5 | https://jtohs-too-too-easy.fandom.com/wiki/Special:AllPages
+Jtohs too too too too hard | 30 / 2 | https://jtohs-too-too-too-too-hard.fandom.com/wiki/Special:AllPages
+JTOH's TooTooTooTooTooTooHard | 49 / 1 | https://jtohs-tootootootootootoohard.fandom.com/wiki/Special:AllPages
+Jtoh's way too easy | 28 / 3 | https://jtohs-way-too-easy.fandom.com/wiki/Special:AllPages
+JToH's WayWayTooHard | 30 / 1 | https://jtohs-waywaytoohard.fandom.com/wiki/Special:AllPages
+Jtohs too too hard remavped | 105 / 5 | https://jtthrevamped.fandom.com/wiki/Special:AllPages
+Juke's Tower of Hell Too Too Too Hard | 33 / 1 | https://jukes-tower-of-hell-too-too-too-hard.fandom.com/wiki/Special:AllPages
+JTOH'S Way Too Easy | 108 / 6 | https://jwte.fandom.com/wiki/Special:AllPages
+Jtoh's Way Too Too Easy | 71 / 4 | https://jwtte.fandom.com/wiki/Special:AllPages
+JTOH's Way Too Too Impossible | 68 / 1 | https://jwtti.fandom.com/wiki/Special:AllPages
+Kiddies Towers of Hell: Reborn | 393 / 64 | https://kiddies-towers-of-hell-reborn.fandom.com/wiki/Special:AllPages
+Katt's Towers of Ascension | 40 / 1 | https://ktoa.fandom.com/wiki/Special:AllPages
+KToH Era Towers | 69 / 7 | https://ktoh-era-towers.fandom.com/wiki/Special:AllPages
+KTON V3 | 36 / 3 | https://kton-v3.fandom.com/wiki/Special:AllPages
+Logan's Automatic and Bad Towers | 185 / 15 | https://laabt.fandom.com/wiki/Special:AllPages
+Lasks Towers of Dread | 53 / 40 | https://lasks-towers-of-dreadofficial.fandom.com/wiki/Special:AllPages
+Mal's Towers Of Hell | 44 / 2 | https://mals-towers-of-hell.fandom.com/wiki/Special:AllPages
+Mark's Towers of Peril | 19 / 2 | https://marks-towers-of-peril.fandom.com/wiki/Special:AllPages
+Mikaels Joke difficuties | 12 / 2 | https://mikaels-joke-difficuties.fandom.com/wiki/Special:AllPages
+Mini Tower Anarchy | 410 / 268 | https://mta-roblox.fandom.com/wiki/Special:AllPages
+Mtrk5's Classic Towers of Hell | 19 / 1 | https://mtrk5s-classic-towers-of-hell.fandom.com/wiki/Special:AllPages
+N4A | 109 / 7 | https://n4a.fandom.com/wiki/Special:AllPages
+Naps Towers Community | 16 / 1 | https://naps-towers.fandom.com/wiki/Special:AllPages
+Nox's Citadels of Hell | 86 / 4 | https://ncoh.fandom.com/wiki/Special:AllPages
+NEaTs of Inferno | 30 / 2 | https://neats-of-inferno.fandom.com/wiki/Special:AllPages
+Nerfed Towers of Hell | 12 / 1 | https://nerfedtowers.fandom.com/wiki/Special:AllPages
+Noahs Many Mini Towers | 80 / 1 | https://noahs-many-mini-towers.fandom.com/wiki/Special:AllPages
+Noma's Towers of Epikness | 105 / 43 | https://nomas-towers-of-epkiness.fandom.com/wiki/Special:AllPages
+Not Too Easy Towers | 22 / 2 | https://not-too-easy-towers.fandom.com/wiki/Special:AllPages
+Nechew's Towers of True Hell | 93 / 51 | https://ntoth.fandom.com/wiki/Special:AllPages
+Obbies of Everything | 94 / 1 | https://obbies-of-everything.fandom.com/wiki/Special:AllPages
+Obby Mania | 14 / 2 | https://obby-mania.fandom.com/wiki/Special:AllPages
+Obren’s Inferno: Reborn | 17 / 3 | https://oir.fandom.com/wiki/Special:AllPages
+Oblo's Surreal Towers | 73 / 1 | https://ost.fandom.com/wiki/Special:AllPages
+Player's Towers of Desperation | 175 / 62 | https://players-towers-of-desperation.fandom.com/wiki/Special:AllPages
+Pleasant Difficulties Chart | 22 / 4 | https://pleasant-difficulties-chart.fandom.com/wiki/Special:AllPages
+The Eternal Abyss | 411 / 306 | https://pom2.fandom.com/wiki/Special:AllPages
+Poker’s Towers of Tomfoolery | 8 / 1 | https://ptot.fandom.com/wiki/Special:AllPages
+Purist Towers of hell | 107 / 4 | https://puristtowersofhell.fandom.com/wiki/Special:AllPages
+Purples Totally Tubular Towers: 2 | 159 / 13 | https://purples-totally-tubular-towers-2-real.fandom.com/wiki/Special:AllPages
+Purple's Totally Tubular Towers | 32 / 4 | https://purples-totally-tubular-towers.fandom.com/wiki/Special:AllPages
+Egg's painful neats Wiki (EPN) | 150 / 4 | https://realepn.fandom.com/wiki/Special:AllPages
+Kostas Mini Tower Mayhem (KMTM) | 89 / 12 | https://realkmtm.fandom.com/wiki/Special:AllPages
+Enthusiast's Calamitous Towers | 114 / 77 | https://reps-calamitous-towers-and-pillars-reworked.fandom.com/wiki/Special:AllPages
+Requiem Towers | 13 / 1 | https://requiem-towers.fandom.com/wiki/Special:AllPages
+Secret Jtoh | 90 / 29 | https://secret-jtoh.fandom.com/wiki/Special:AllPages
+Shark's Mini Towers of Hecc | 114 / 26 | https://smtoh.fandom.com/wiki/Special:AllPages
+SToH | 49 / 2 | https://stoh.fandom.com/wiki/Special:AllPages
+Super's Totally Awesome Collection of Kool Steeples | 46 / 1 | https://supers-totally-awesome-collection-of-kool-steeples.fandom.com/wiki/Special:AllPages
+The Baseplate Project (TBP) | 1547 / 1112 | https://tbp.fandom.com/wiki/Special:AllPages
+The Classic Tower Archive | 116 / 49 | https://tcta.fandom.com/wiki/Special:AllPages
+Thai's Crazy Towers | 317 / 194 | https://tctroblox.fandom.com/wiki/Special:AllPages
+The Challenge Towers | 34 / 1 | https://the-challenge-towers.fandom.com/wiki/Special:AllPages
+The Final Chart | 29 / 3 | https://the-final-chart.fandom.com/wiki/Special:AllPages
+The Hue Project | 13 / 1 | https://the-hue-project.fandom.com/wiki/Special:AllPages
+The Inferno of Towers | 63 / 1 | https://the-inferno-of-towers.fandom.com/wiki/Special:AllPages
+The NEaNEaT Project | 37 / 2 | https://the-neaneat-project.fandom.com/wiki/Special:AllPages
+The NEaT Project: Reborn | 48 / 1 | https://the-neat-project-reborn.fandom.com/wiki/Special:AllPages
+The Noob Zone Towers | 421 / 261 | https://the-noob-zone-towers.fandom.com/wiki/Special:AllPages
+The Randomplates | 31 / 1 | https://the-randomplates.fandom.com/wiki/Special:AllPages
+The Yellow Area | 18 / 1 | https://the-yellow-area.fandom.com/wiki/Special:AllPages
+The NEAT Project | 511 / 262 | https://tnp.fandom.com/wiki/Special:AllPages
+JToH Too Hard Wiki Return | 47 / 2 | https://too-hard-return.fandom.com/wiki/Special:AllPages
+Too too too hard | 175 / 8 | https://too-too-too-hard.fandom.com/wiki/Special:AllPages
+Towers of Ultra Gaming 9000 | 12 / 1 | https://toug9.fandom.com/wiki/Special:AllPages
+Tower Omniverse Reborn | 58 / 1 | https://tower-omniverse-reborn.fandom.com/wiki/Special:AllPages
+Tower Omniverse | 171 / 5 | https://tower-omniverse.fandom.com/wiki/Special:AllPages
+Towers 4 Anarchists | 81 / 5 | https://towers-4-anarchists.fandom.com/wiki/Special:AllPages
+Towers of Showers | 336 / 14 | https://towers-of-showers.fandom.com/wiki/Special:AllPages
+TowersWackWav | 41 / 23 | https://towerswackwav.fandom.com/wiki/Special:AllPages
+Tricky Triangles: Rebooted | 52 / 1 | https://tricky-triangles-rebooted.fandom.com/wiki/Special:AllPages
+Mil's Towers | 76 / 8 | https://ttoc.fandom.com/wiki/Special:AllPages
+Ultra's rooms of craziness | 68 / 4 | https://ultras-rooms-of-craziness.fandom.com/wiki/Special:AllPages
+Vi's Towers of Anguish | 130 / 4 | https://vis-towers-of-anguish.fandom.com/wiki/Special:AllPages
+Venus' Otherworldly Towers | 39 / 43 | https://votroblox.fandom.com/wiki/Special:AllPages
+Wiki Of All Difficulties To Ever Exist | 37 / 1 | https://wiki-of-all-difficulties-to-ever-exist.fandom.com/wiki/Special:AllPages
+Wonder's Towers of Awe | 265 / 127 | https://wonders-towers-of-awe.fandom.com/wiki/Special:AllPages
+World's Best Towers Official | 241 / 3 | https://worlds-best-towers-official.fandom.com/wiki/Special:AllPages
+What The Hecc Is This Tower | 133 / 83 | https://wthitt.fandom.com/wiki/Special:AllPages
+Zee's Tower of Anger: Reborn | 64 / 1 | https://zees-tower-of-anger-reborn.fandom.com/wiki/Special:AllPages
+Zero's Tower Game | 112 / 7 | https://ztg.fandom.com/wiki/Special:AllPages
+
+Additional indexes:
+https://atos.fandom.com/wiki/Badges
+https://atos.fandom.com/wiki/Difficulties
+https://cscdroblox.fandom.com/wiki/Badges
+https://cscdroblox.fandom.com/wiki/Difficulties
+https://difficulty-fling.fandom.com/wiki/Badge_list
+https://difficulty-fling.fandom.com/wiki/Coils
+https://difficulty-fling.fandom.com/wiki/Cosmetic_Shop
+https://difficulty-fling.fandom.com/wiki/Drip_Shop_Zone_II
+https://difficulty-fling.fandom.com/wiki/Drip_shop
+https://difficulty-fling.fandom.com/wiki/Easter_event_2025
+https://difficulty-fling.fandom.com/wiki/High_platforms%2C_levels_and_dimensions
+https://difficulty-fling.fandom.com/wiki/Maps%2FLocations
+https://difficulty-fling.fandom.com/wiki/Pet_Egg
+https://difficulty-fling.fandom.com/wiki/Secret_zones
+https://difficulty-fling.fandom.com/wiki/Titles
+https://etohs-difficulty-collections.fandom.com/wiki/Full_Difficulty_Chart
+https://etohs-difficulty-collections.fandom.com/wiki/Official_Difficulty_Chart%2FBelow
+https://etohs-difficulty-collections.fandom.com/wiki/Official_Difficulty_Chart%2FBeyond
+https://etohs-difficulty-collections.fandom.com/wiki/Official_Difficulty_Chart%2FMain
+https://jjt-all-charts.fandom.com/wiki/Chart_Hub
+https://jjt-all-charts.fandom.com/wiki/EJT_all_lists_too_hard_wiki
+https://jjt-all-charts.fandom.com/wiki/JAC%E2%80%99s_Way_Too_Hard_Wiki
+https://jjts-too-hard-revamped.fandom.com/wiki/Beyond_Difficulty_Chart
+https://jjts-too-hard-revamped.fandom.com/wiki/Difficulty_Chart
+https://jjts-too-hard-revamped.fandom.com/wiki/Extended_Difficulty_Chart
+https://jjts-too-hard-revamped.fandom.com/wiki/Main_Difficulty_Chart
+https://jth-revamp.fandom.com/wiki/Difficulty_Chart
+https://jth-revamp.fandom.com/wiki/The_Grand_JTH_Difficulty_Chart_Archive
+https://jtohs-custom-chart.fandom.com/wiki/Difficulty_Chart
+https://jtohs-easiest-towers.fandom.com/wiki/Difficulty_Chart
+https://jtohs-hardest-towers.fandom.com/wiki/Difficulties
+https://jtohs-hardest-towers.fandom.com/wiki/JToH's_Hardest_Towers_(Difficulty_Chart)
+https://jtohs-hardest-towers.fandom.com/wiki/List_of_Informationless_Towers
+https://jtohs-joke-towers.fandom.com/wiki/All_EJT_Terms
+https://jtohs-joke-towers.fandom.com/wiki/Community_Difficulty_Chart%2FExtended
+https://jtohs-joke-towers.fandom.com/wiki/Community_Difficulty_Chart%2FMain
+https://jtohs-joke-towers.fandom.com/wiki/Custom_Tower_Types
+https://jtohs-joke-towers.fandom.com/wiki/Difficulty_Fling_Game
+https://jtohs-joke-towers.fandom.com/wiki/Difficulty_Fling_X
+https://jtohs-joke-towers.fandom.com/wiki/Difficulty_Types
+https://jtohs-joke-towers.fandom.com/wiki/Extended_Difficulty_Chart
+https://jtohs-joke-towers.fandom.com/wiki/List_Of_Killbricks
+https://jtohs-joke-towers.fandom.com/wiki/List_of_EJT_Related_Wikis
+https://jtohs-joke-towers.fandom.com/wiki/List_of_EToH_Fangame_Wikis
+https://jtohs-joke-towers.fandom.com/wiki/List_of_Gameplay_Styles
+https://jtohs-joke-towers.fandom.com/wiki/List_of_Games
+https://jtohs-joke-towers.fandom.com/wiki/Main_Difficulty_Chart
+https://jtohs-joke-towers.fandom.com/wiki/Simplified_Difficulty_Chart%2FExtended
+https://jtohs-joke-towers.fandom.com/wiki/Simplified_Difficulty_Chart
+https://jtohs-joke-towers.fandom.com/wiki/Tower_List_(Archived)
+https://jtohs-joke-towers.fandom.com/wiki/Tower_List_Remastered
+https://jtohs-joke-towers.fandom.com/wiki/Tower_Types_(SDC)
+https://jtohs-joke-towers.fandom.com/wiki/Tower_Types
+https://jtohs-postfinality-difficulties.fandom.com/wiki/Beyond_Difficulty_Chart
+https://jtohs-postfinality-difficulties.fandom.com/wiki/Difficulty_Chart
+https://jtohs-too-easy-the-squeakquel.fandom.com/wiki/Extended_Difficulty_Chart
+https://jtohs-too-easy-the-squeakquel.fandom.com/wiki/JTE_Difficulty_Chart
+https://jtohs-too-easy-the-squeakquel.fandom.com/wiki/Old_Difficulty_Chart
+https://jtohs-waywaytoohard.fandom.com/wiki/Difficulty_Chart
+https://jtthrevamped.fandom.com/wiki/Chain_Difficulties_Archive
+https://jtthrevamped.fandom.com/wiki/Extended_Difficulty_Chart
+https://jtthrevamped.fandom.com/wiki/Main_Difficulty_Chart
+https://tbp.fandom.com/wiki/Difficulties
+https://tbp.fandom.com/wiki/Difficulty_Chart
+https://too-hard-return.fandom.com/wiki/Difficulty_Chart_2023
+https://too-hard-return.fandom.com/wiki/Difficulty_Chart_Remake
+https://too-hard-return.fandom.com/wiki/Difficulty_Chart
+
+Roblox places (badge count):
+https://www.roblox.com/games/10283991824 | 441
+https://www.roblox.com/games/13203194261 | 3
+https://www.roblox.com/games/13299552415 | 0
+https://www.roblox.com/games/135296412558829 | 0
+https://www.roblox.com/games/13984052401 | 0
+https://www.roblox.com/games/14190510175 | 0
+https://www.roblox.com/games/15588832832 | 3
+https://www.roblox.com/games/15957446104 | 1163
+https://www.roblox.com/games/2830417603 | 350
+https://www.roblox.com/games/6672054933 | 1
+https://www.roblox.com/games/7238462719 | 18
+https://www.roblox.com/games/7809570930 | 99
+https://www.roblox.com/games/8295824211 | 3
+https://www.roblox.com/games/88351141825812 | 0

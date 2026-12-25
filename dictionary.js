@@ -36,7 +36,7 @@ async function compressed(name,plain=false){
  return plain?new Uint8Array(await response.arrayBuffer()):response.json()
 }
 let sharedNames=[]
-const glossaryTopics=['IPA','Colors','Geometry Dash']
+const glossaryTopics=['IPA','Colors','Geometry Dash','EToH Fan Creations']
 const sharedPlaces=new Set(),localBiologyTags=new Set()
 const retiredChemistry=new Map()
 // Each cleanup suppresses only its own historical imports, never later admin edits.

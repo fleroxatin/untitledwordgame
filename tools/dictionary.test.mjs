@@ -21,8 +21,20 @@ test('only a leading symbol protects the entire spelling',()=>{
 
 test('all built-in topic words keep punctuation only on symbol-leading entries',()=>{
  const sources=[...Object.values(load('words').topics),load('geography').words,load('chem10').tags]
- for(const file of ['colors','ipa','geometry-dash'])sources.push(Object.keys(load(file)))
+ for(const file of ['colors','ipa','geometry-dash','etoh-fan-creations'])sources.push(Object.keys(load(file)))
  for(const words of sources)for(const word of words)assert.equal(cleanWord(word),word)
+})
+
+test('EToH fan names, project aliases and chart terms are searchable',()=>{
+ const terms=load('etoh-fan-creations')
+ for(const word of ['ejt','jjt','eht','jht','eet','jet','eth','jth','ewth','jwth',
+  'atos','tbp','cscd','tower of ten loops','tower of a down','tower of reddish monolith',
+  'the final difficulty','difficulty fling','ultra high platform','coil 15']){
+  assert.ok(terms[word],word)
+ }
+ assert.equal(terms.tbp,'The Baseplate Project')
+ assert.equal(terms.ewth,"EToH's Way Too Hard")
+ assert.ok(Object.keys(terms).length>25000)
 })
 
 test('English compounds and apostrophe spellings are playable on an A turn',()=>{
