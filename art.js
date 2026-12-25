@@ -7,10 +7,14 @@ export const myPicture=()=>{
  const value=localStorage[profileKey('uwgPicture')]
  return pictureOK(value)?value:''
 }
-export function portrait(value,letter='U'){
- return pictureOK(value)?'<img alt="" src="'+value+'">':'<span class="initial">'+esc(letter.toUpperCase())+'</span>'
+const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null
+export function portrait(value,name='',bot=false){
+ if(!bot&&pictureOK(value))return '<img alt="" src="'+value+'">'
+ const text=name.trim()||(bot?'B':'U')
+ const initial=graphemes?graphemes.segment(text).containing(0).segment:String.fromCodePoint(text.codePointAt(0))
+ return '<span class="initial'+(bot?' botInitial':'')+'">'+esc(initial.toUpperCase())+'</span>'
 }
-export const profileArt=()=>'<button type="button" class="avatar" data-act="picture" title="Change profile picture" aria-label="Change profile picture">'+portrait(myPicture())+'</button>'
+export const profileArt=name=>'<button type="button" class="avatar" data-act="picture" title="Change profile picture" aria-label="Change profile picture">'+portrait(myPicture(),name)+'</button>'
 
 async function thumbnail(file){
  if(file.size>25*1024*1024)throw Error('Choose an image under 25 MB.')
@@ -31,15 +35,15 @@ async function thumbnail(file){
   throw Error('Unable to resize this picture.')
  }finally{URL.revokeObjectURL(url)}
 }
-export function editPicture({popup,icon},done){
+export function editPicture({popup,icon},name,done){
  let data=myPicture()
- popup('Profile picture','<form id="pictureForm"><div class="preview">'+portrait(data)+'</div>'+
+ popup('Profile picture','<form id="pictureForm"><div class="preview"></div>'+
   '<input hidden type="file" accept="image/*,.ico,.jfif,.avif,.bmp,.svg,.webp"><button type="button" class="blue">'+icon('Upload')+'Choose image</button>'+
   '<div role="alert"></div><div class="buttons"><button type="button">Reset</button><button type="submit" class="green">Save picture</button></div></form>')
  const form=document.querySelector('#pictureForm'),file=form.querySelector('input'),error=form.querySelector('[role=alert]')
  const [choose,reset,save]=form.querySelectorAll('button')
  const preview=()=>{
-  form.querySelector('.preview').innerHTML=portrait(data)
+  form.querySelector('.preview').innerHTML=portrait(data,name)
   reset.disabled=!data
   save.disabled=data===myPicture()
  }

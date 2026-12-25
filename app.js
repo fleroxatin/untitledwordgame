@@ -8,7 +8,7 @@ import * as admin from './admin.js'
 import * as account from './account.js'
 import {panel,renderRoom,offlineStorage} from './admin-panel.js?v=letters-only'
 import * as announcements from './announcements.js'
-import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js'
+import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js?v=initial'
 import {lex,load,norm,wordKey,range,random,wordCount,expandWord} from './dictionary.js'
 import {Match,valid,modes,order,levels,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js'
 import {net,selfID as id,people,rooms} from './network.js'
@@ -205,7 +205,7 @@ function lobby(){
 }
 function renderProfile(){
  const edit=account.signedIn()?btn('account','Account'):btn('profile','Edit name')
- $('#profile').innerHTML='<div class="cap">'+icon('UserRound')+' My info</div><div class="profileInfo">'+profileArt()+'<section><div>'+lvl(me)+' <strong>'+esc(me.name)+'</strong></div><span>'+readStats().length+' games</span><span>'+me.xp.toLocaleString('en-US')+' XP</span>'+(!s?edit:'')+'</section></div><div class="profileLevel">Level '+Math.floor(me.xp/250)+'</div><div class="xp"><i style="width:'+me.xp%250/2.5+'%"></i><b>'+me.xp.toLocaleString('en-US')+' / '+(me.xp-me.xp%250+250).toLocaleString('en-US')+'</b></div>'
+ $('#profile').innerHTML='<div class="cap">'+icon('UserRound')+' My info</div><div class="profileInfo">'+profileArt(me.name)+'<section><div>'+lvl(me)+' <strong>'+esc(me.name)+'</strong></div><span>'+readStats().length+' games</span><span>'+me.xp.toLocaleString('en-US')+' XP</span>'+(!s?edit:'')+'</section></div><div class="profileLevel">Level '+Math.floor(me.xp/250)+'</div><div class="xp"><i style="width:'+me.xp%250/2.5+'%"></i><b>'+me.xp.toLocaleString('en-US')+' / '+(me.xp-me.xp%250+250).toLocaleString('en-US')+'</b></div>'
  if(account.owner()){
   const label=$('#profile .profileLevel')
   developerRank(me).then(rank=>{
@@ -324,9 +324,8 @@ function teamBadge(p){
  return '<span class="teamBadge" data-team-color="'+esc(p.team||'Solo')+'">'+teamLabel(p)+'</span>'
 }
 function face(p){
- if(p.bot!=null)return '<span class="initial botInitial">'+esc(p.name.charAt(0).toUpperCase()||'B')+'</span>'
  const value=movie?movie.file.pictures?.[p.id]:pictures[p.id]
- return portrait(value,p.name.slice(0,1)||'U')
+ return portrait(value,p.name,p.bot!=null)
 }
 function waiting(){
  view='waiting'
@@ -1073,7 +1072,7 @@ const actions={
  account:()=>{if(!s)account.accountDialog(ui,me,changeAccount)},
  transfer,
  team:team=>send({type:'team',team}),
- picture:()=>editPicture(ui,()=>{
+ picture:()=>editPicture(ui,me.name,()=>{
   if(s?.phase==='waiting')send({type:'picture',picture:myPicture()})
   if(!s||s.phase==='waiting')renderProfile()
  }),
