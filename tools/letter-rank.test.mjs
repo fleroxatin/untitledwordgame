@@ -1,9 +1,26 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {rankLetter} from '../letter-rank.js'
+import {rankLetter,scanWords} from '../letter-rank.js'
 
 const empty=()=>({longest:[],shortest:[]})
 const names=rows=>rows.map(r=>r.word)
+test('suffix filtering applies before ranking and page limits',async()=>{
+ const words=['abandon','abandonment','ablebodiedness','ableness','absent','absentmindedness']
+ const page=[]
+ await scanWords(words,{suffix:'ness'},w=>page.push(w)<2,()=>true)
+ assert.deepEqual(page,['ablebodiedness','ableness'])
+ const result=await rankLetter(words,'n',40,empty(),()=>true,{suffix:'ness'})
+ assert.equal(result.total,3)
+ assert.deepEqual(names(result.shortest),['absentmindedness','ableness','ablebodiedness'])
+})
+test('contains uses a literal substring together with the suffix',async()=>{
+ const words=['afterblessing','afterblessings','afterglow','blessing','dressing']
+ const result=await rankLetter(words,'s',20,empty(),()=>true,{contains:'bless',suffix:'ing'})
+ assert.deepEqual(names(result.longest),['afterblessing','blessing'])
+ const matches=[]
+ await scanWords(words,{contains:'b.ess'},w=>matches.push(w),()=>true)
+ assert.deepEqual(matches,[])
+})
 test('frequency before length, then alphabetical for both orders',async()=>{
  const words=['cat','aba','bananas','baa','cacao','papaya','aardvark','empty']
  const result=await rankLetter(words,'a',40,empty(),()=>true)

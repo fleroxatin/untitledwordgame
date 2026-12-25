@@ -302,6 +302,14 @@ word-classes.gz pairs WordNet lexical categories and Wiktionary parts of speech 
 The senses.gz index and senses-*.bin blocks add English headwords, word classes and definitions
 from the same Wiktionary dump. Spelling and spacing were normalized and duplicate glosses removed.
 These data files are licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+Additional English spellings: joined hyphenated compounds, keyboard forms,
+alternative spellings, inflections and selected glosses from the English,
+Middle English and Old English Wiktionary sources above, via Kaikki.
+SCOWL 2020.12.07 by Kevin Atkinson and contributors, filtered word lists.
+https://wordlist.aspell.net/other/ and https://deb.debian.org/debian/pool/main/s/scowl/
+Copyright 2000-2018 by Kevin Atkinson. Full notices in SCOWL-license.txt.
+Rebuild with tools/expand-english.mjs and tools/build-glosses.mjs.
 Additional public-domain Webster's definitions from OPTED v0.03 (Ralph Sutherland):
 https://www.mso.anu.edu.au/~ralph/OPTED/ based on the Project Gutenberg 1913 Webster's Unabridged Dictionary.
 HTML removed; entries and parts of speech normalized, filtered and merged with other sources.

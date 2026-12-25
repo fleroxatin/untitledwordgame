@@ -1,6 +1,5 @@
-import {norm,has,hasStandard,inMain,dictionaryEntry,changeEntry,removeEntries,recountPack,retiredImport} from './dictionary.js'
+import {norm,wordKey,has,hasStandard,inMain,dictionaryEntry,changeEntry,removeEntries,recountPack,retiredImport} from './dictionary.js'
 import {restoreBiology} from './biology.js'
-import {cleanWord} from './word-form.js'
 import {localData} from './storage.js'
 
 const publicKey='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBuSXyBZuCslFLaCBnwRR+7XCuIPFLO3RSdXPPL5Tj5p6PXjJMXJw0iO3YwnKml9z4pgq/5mo3sOGq0SM6q34Iw=='
@@ -280,7 +279,7 @@ export async function importWords(file,topic,progress){
     if(!done)tail=lines.pop()
     for(const raw of lines){
      line++
-     const word=cleanWord(norm(raw))
+     const word=wordKey(raw)
      if(!word)continue
      if(!validWord(word)){invalid++;firstInvalid||=line;continue}
      if(seen.has(word)||inMain(word)){duplicates++;continue}

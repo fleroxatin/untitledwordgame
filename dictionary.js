@@ -1,6 +1,7 @@
 import {inBiology,packSample,packCount,addPlaces,geographyCount,inGeography} from './biology.js'
 import {inChemistry,loadChemistry,chemistryCount,chemistrySample} from './chemistry.js'
 import {inflateSync} from './inflate.js'
+import {cleanWord} from './word-form.js'
 export const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\u00ad/g,'').trim().replace(/\s+/g,' ')
 export const choice=a=>a[Math.floor(Math.random()*a.length)]
 export const range=n=>Array.from({length:n},(_,i)=>i)
@@ -26,7 +27,8 @@ function isBase(w){
 export const common=('apple arrow angel apron ant attic axe bear bridge boat brush bed ball book bell bird bottle bread '+
 'cloud clock candle crown cheese cat car chair cake door desk dog duck drum diamond dragon dress egg eagle elephant earth eye engine envelope fish flower fork flag fire foot farm fruit glass guitar gift gold grape glove gate house heart hill hammer hat horse hand honey ice island iron igloo insect ink jam jacket jet jelly jar juice kite knife key king kettle lemon light leaf lake ladder lamp letter moon mouse money mirror mountain milk mask mushroom nose night nail nest needle net notebook orange ocean onion owl octopus oven pencil piano pizza paper pear planet pearl plate queen quilt quail question rabbit ring robot rocket rain rose river rainbow snake sun star stone snow shoe spoon ship sock tree train turtle tiger table tooth tomato truck umbrella uniform unicorn violin vase volcano village wind water whale window wheel watch xylophone yacht yarn zebra zoo zipper').split(' ')
 async function compressed(name,plain=false){
- const res=await fetch(name+'.gz')
+ const version=name==='english'||name==='glosses'?'?v=english-forms':''
+ const res=await fetch(name+'.gz'+version)
  if(!res.ok)throw Error(name+' unavailable')
  const b=new Uint8Array(await res.arrayBuffer())
  const body=b[0]===31?new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')):b
@@ -227,6 +229,15 @@ const builtInPack=w=>inGeography(w)||inChemistry(w)
 export const packOnly=w=>visiblePackWord(w)&&inBiology(w)&&!builtInPack(w)
 export const inMain=w=>hasStandard(w)||(!removed.has(w)&&builtInPack(w))
 export const has=w=>inMain(w)||(!removed.has(w)&&inBiology(w))
+// Word inputs share one spelling. Room titles, chat and numeric answers use their own rules.
+export function wordKey(text){
+ const word=cleanWord(norm(text))
+ if(/^['\u2018\u2019\u02bb\u02bc]/u.test(word)&&!has(word)){
+  const keyboard="'"+word.slice(1).normalize('NFD').replace(/\p{M}/gu,'')
+  if(has(keyboard))return keyboard
+ }
+ return word
+}
 export function topicsFor(w){
  if(lex.tags.has(w))return lex.tags.get(w)
  if(!visiblePackWord(w))return []

@@ -270,15 +270,14 @@ dialog:has(#quickJoin,#dict,#config) .modalHead .icon{display:none}
 dialog:has(#dictionaryManager){width:min(970px,96%);padding:18px}
 #dictionaryManager{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);gap:20px;border-top:1px solid var(--line)}
 #catalog{display:flex;flex-direction:column;min-width:0;gap:9px;padding-top:10px}
-.catalogHead,.editorHead,.catalogPages,.catalogFilters,.catalogFilters>div{display:flex;align-items:center;gap:6px}
+.catalogHead,.editorHead,.catalogPages{display:flex;align-items:center;gap:6px}
 .editorHead,.catalogPages{justify-content:space-between}
 .catalogHead strong,.editorHead strong{font-size:18px}
 #admin .catalogHead [data-tool=refresh]{margin-left:auto}
 #admin .catalogHead [data-tool=export]{margin-left:0}
-.catalogFilters>div{flex:1;min-width:0;position:relative}
-.catalogFilters svg{position:absolute;left:10px;pointer-events:none;color:var(--muted)}
-#wordSearch{padding-left:34px}
-#topicFilter{max-width:42%}
+.catalogFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:7px}
+#admin .catalogFilters label{display:flex;flex-direction:column;gap:4px;font-size:15px}
+.catalogFilters :is(input,select){min-width:0;width:100%}
 .letterFilters,#admin .letterFilters label{display:flex;align-items:center;gap:7px}
 #admin .letterFilters label{flex:1;flex-direction:row;font-size:15px;white-space:nowrap}
 #admin .letterFilters select{flex:1;min-width:0}
@@ -306,12 +305,10 @@ dialog:has(#dictionaryManager){width:min(970px,96%);padding:18px}
  #dictionaryRows{height:clamp(155px,30vh,250px)}
  #dictionaryManager #wordEditor{padding:10px 0 0;border-left:none;border-top:1px solid var(--line);margin-top:10px}
  #catalog{gap:5px}
- .catalogFilters{flex-wrap:wrap}
- .catalogFilters>div{min-width:130px}
+ .catalogFilters{grid-template-columns:repeat(2,minmax(0,1fr))}
  #admin .letterFilters label{gap:4px;font-size:14px}
  #admin .letterFilters label:last-child{flex:1.3}
  #admin .letterFilters select{font-size:14px;padding-inline:4px}
- #topicFilter{max-width:45%}
  #admin:has(#dictionaryManager) .adminNav button{padding:0 7px}
 }
 #adminNote{font-size:15px;color:#114467;overflow-wrap:anywhere}

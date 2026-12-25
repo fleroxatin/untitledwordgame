@@ -1,15 +1,15 @@
 import icons from './icons.js'
 import * as replay from './replay.js'
 import {audioRate} from './audio.js'
-import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=english-senses'
+import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=english-forms'
 import {historyContents} from './meanings.js?v=english-senses'
-import {ranking,syncRank} from './ranking.js'
+import {ranking,syncRank,developerRank} from './ranking.js?v=profile-rank'
 import * as admin from './admin.js'
 import * as account from './account.js'
-import {panel,renderRoom,offlineStorage} from './admin-panel.js?v=letter-ranking'
+import {panel,renderRoom,offlineStorage} from './admin-panel.js?v=english-forms'
 import * as announcements from './announcements.js'
 import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js'
-import {lex,load,norm,range,random,wordCount,expandWord} from './dictionary.js'
+import {lex,load,norm,wordKey,range,random,wordCount,expandWord} from './dictionary.js'
 import {Match,valid,modes,order,levels,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js'
 import {net,selfID as id,people,rooms} from './network.js'
 import {reset,frame,reveal,fail,esc} from './effects.js'
@@ -190,7 +190,13 @@ function lobby(){
 }
 function renderProfile(){
  const edit=account.signedIn()?btn('account','Account'):btn('profile','Edit name')
- $('#profile').innerHTML='<div class="cap">'+icon('UserRound')+' My info</div><div class="profileInfo">'+profileArt()+'<section><div>'+lvl(me)+' <strong>'+esc(me.name)+'</strong></div><span>'+readStats().length+' games</span><span>'+me.xp.toLocaleString('en-US')+' XP</span>'+(!s?edit:'')+'</section></div><div class="profileLevel">'+(hasDevAccess()?'DEV':'Level '+Math.floor(me.xp/250))+'</div><div class="xp"><i style="width:'+me.xp%250/2.5+'%"></i><b>'+me.xp.toLocaleString('en-US')+' / '+(me.xp-me.xp%250+250).toLocaleString('en-US')+'</b></div>'
+ $('#profile').innerHTML='<div class="cap">'+icon('UserRound')+' My info</div><div class="profileInfo">'+profileArt()+'<section><div>'+lvl(me)+' <strong>'+esc(me.name)+'</strong></div><span>'+readStats().length+' games</span><span>'+me.xp.toLocaleString('en-US')+' XP</span>'+(!s?edit:'')+'</section></div><div class="profileLevel">Level '+Math.floor(me.xp/250)+'</div><div class="xp"><i style="width:'+me.xp%250/2.5+'%"></i><b>'+me.xp.toLocaleString('en-US')+' / '+(me.xp-me.xp%250+250).toLocaleString('en-US')+'</b></div>'
+ if(account.owner()){
+  const label=$('#profile .profileLevel')
+  developerRank(me).then(rank=>{
+   if(rank&&label.isConnected)label.append(' \u00b7 Rank #'+rank)
+  })
+ }
 }
 function list(){
  if(s||!$('#rooms'))return
@@ -972,7 +978,7 @@ function receive(from,d){
  }
  if(d.type==='submit'&&d.predicted){
   if(d.round!==s.round||d.game!==s.game||s.turn!==from||!chain.includes(s.cfg.mode)||typeof d.text!=='string'||d.text.length>1500)return
-  if(!valid(norm(d.text),s,p,game.used))return
+  if(!valid(wordKey(d.text),s,p,game.used))return
   return game.submit(from,d.text)
  }
  if(from!==id){
@@ -1130,7 +1136,7 @@ $('#entry').onsubmit=e=>{
  }
  else if(s.phase==='play'){
   if(predict&&canPredict()&&(s.turn!==id||s.hold)){
-   queued=norm(text)
+   queued=wordKey(text)
    controls()
   }else send({type:'submit',text,clue})
  }

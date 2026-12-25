@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {inflateSync} from '../inflate.js'
 import {cleanWord} from '../word-form.js'
-import {lex,changeEntry,removeEntries,has,dictionaryEntry} from '../dictionary.js'
+import {lex,changeEntry,removeEntries,has,wordKey,dictionaryEntry} from '../dictionary.js'
+import {Match,defaults} from '../game.js'
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url))
 const load=name=>JSON.parse(gunzipSync(read(name+'.gz')))
@@ -22,6 +23,27 @@ test('all built-in topic words keep punctuation only on symbol-leading entries',
  const sources=[...Object.values(load('words').topics),load('geography').words,load('chem10').tags]
  for(const file of ['colors','ipa','geometry-dash'])sources.push(Object.keys(load(file)))
  for(const words of sources)for(const word of words)assert.equal(cleanWord(word),word)
+})
+
+test('English compounds and apostrophe spellings are playable on an A turn',()=>{
+ const words=load('english')
+ const examples=['afterblessing','ablebodiedness','aspergers',"'akohekohe",'akohekohe']
+ for(const w of examples){
+  assert.ok(words.includes(w),w)
+  changeEntry(w,[],[])
+ }
+ try{
+  for(const raw of [...examples,"Asperger's",'Asperger\u2019s','\u02bb\u0101kohekohe']){
+   const match=new Match({...defaults},[{id:1,points:0,done:0}],()=>{})
+   const s=match.s
+   Object.assign(s,{phase:'play',req:'a',turn:1,deadline:1000,turnLen:1,turnRemaining:1,end:1000,chain:0,history:[]})
+   match.used=new Set()
+   assert.equal(match.submit(1,raw,100),true,raw)
+   assert.equal(s.last.w,raw.startsWith('Asp')?'aspergers':raw.startsWith('\u02bb')?"'akohekohe":raw)
+   assert.equal(s.req,s.last.w.at(-1))
+   assert.ok(match.used.has(wordKey(raw)))
+  }
+ }finally{removeEntries(examples)}
 })
 
 test('large deletions compact all game indexes and still allow a later restore',()=>{

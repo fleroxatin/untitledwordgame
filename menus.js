@@ -1,5 +1,4 @@
-import {has,norm,expandWord} from './dictionary.js'
-import {cleanWord} from './word-form.js'
+import {has,wordKey,expandWord} from './dictionary.js'
 import {meaning} from './meanings.js?v=english-senses'
 import {modes,order,missionRules} from './game.js'
 import {rooms} from './network.js'
@@ -44,7 +43,7 @@ export function quick({popup,join,option,code}){
  recount()
 }
 
-const saved=()=>[...new Set(JSON.parse(localStorage.uwgWordbook||'[]').map(cleanWord))]
+const saved=()=>[...new Set(JSON.parse(localStorage.uwgWordbook||'[]').map(wordKey))]
 function save(words){localStorage.uwgWordbook=JSON.stringify(words)}
 export function dictionary(ui,initial=''){
  const {popup,icon}=ui
@@ -61,7 +60,7 @@ export function dictionary(ui,initial=''){
  let query=0
  const lookup=async()=>{
   const request=++query
-  const w=cleanWord(norm(box.value))
+  const w=wordKey(box.value)
   box.value=w
   mark.hidden=!has(w)
   defs.innerHTML=has(w)?meaning(w)||esc(w):w?'No matching word.':''
@@ -77,7 +76,7 @@ export function dictionary(ui,initial=''){
   }finally{if(request===query)defs.removeAttribute('aria-busy')}
  }
  mark.onclick=()=>{
-  const w=norm(box.value),list=saved()
+  const w=wordKey(box.value),list=saved()
   if(!has(w))return
   save(list.includes(w)?list.filter(x=>x!==w):[w,...list])
   updateMark(w)
@@ -91,7 +90,8 @@ export function wordbook(ui){
  popup('Wordbook','<section id="wordbook"><div class="bookSearch"><input type="search" aria-label="Filter saved words" placeholder="Filter saved words"><button type="button">'+icon('Search')+'Dictionary</button></div><div id="savedWords"></div></section>')
  const search=$('#wordbook input'),list=$('#savedWords')
  const render=()=>{
-  const words=saved().filter(w=>w.includes(norm(search.value)))
+  const query=wordKey(search.value)
+  const words=saved().filter(w=>w.includes(query))
   list.innerHTML=words.map((w,i)=>'<article><div><button class="bookWord" data-open="'+i+'">'+esc(w)+'</button><button class="plain" data-delete="'+i+'" title="Remove from wordbook" aria-label="Remove '+esc(w)+'">'+icon('Trash2')+'</button></div><div class="bookMeaning">'+meaning(w)+'</div></article>').join('')||'<p>'+(search.value?'No matching words.':'No saved words yet.')+'</p>'
   list.querySelectorAll('.bookMeaning').forEach((row,i)=>{
    expandWord(words[i])?.then(changed=>{

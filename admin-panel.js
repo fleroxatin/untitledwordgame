@@ -1,7 +1,6 @@
 import {chemistryCount} from './chemistry.js'
-import {cleanWord} from './word-form.js'
-import {rankLetter,leaders} from './letter-rank.js'
-import {lex,norm,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
+import {rankLetter,leaders,scanWords} from './letter-rank.js?v=word-ends'
+import {lex,norm,wordKey,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
 import {esc} from './effects.js'
 import {missions} from './game.js'
 import {geographyCount,packCount,installBiology,packWords} from './biology.js'
@@ -64,8 +63,10 @@ function dictionaryManager(icon){
  body.innerHTML='<section id="dictionaryManager">'+
   '<div id="catalog"><div class="catalogHead"><strong id="dictionaryCount"></strong>'+
   tool('refresh',icon('RefreshCw'),'Sync dictionary')+tool('export',icon('Download'),'Download matching words')+'</div>'+
-  '<div class="catalogFilters"><div>'+icon('Search')+'<input id="wordSearch" type="search" placeholder="Word or prefix" aria-label="Search dictionary" maxlength="1500" spellcheck="false" autocomplete="off"></div>'+
-  '<select id="topicFilter" aria-label="Filter by topic"></select></div>'+
+  '<div class="catalogFilters"><label>Starts with<input id="wordSearch" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
+  '<label>Contains<input id="wordContains" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
+  '<label>Ends with<input id="wordEnd" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
+  '<label>Topic<select id="topicFilter" aria-label="Filter by topic"></select></label></div>'+
   '<div class="letterFilters"><label>Most of<select id="rankLetter" aria-label="Most occurrences of a letter"><option value="">Off</option></select></label>'+
   '<label>Length<select id="rankOrder" disabled><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label></div>'+
   '<div id="dictionaryRows" aria-label="Dictionary entries"></div>'+
@@ -81,9 +82,10 @@ function dictionaryManager(icon){
  const form=$('#wordEditor'),f=form.elements,filter=$('#topicFilter'),search=$('#wordSearch'),rows=$('#dictionaryRows')
  const submit=form.querySelector('[type=submit]'),file=$('#wordFile')
  const button=k=>$('[data-tool="'+k+'"]')
- const letter=$('#rankLetter'),order=$('#rankOrder')
+ const letter=$('#rankLetter'),order=$('#rankOrder'),ending=$('#wordEnd'),contains=$('#wordContains')
+ const fragments=()=>({suffix:wordKey(ending.value),contains:wordKey(contains.value)})
  for(const ch of 'abcdefghijklmnopqrstuvwxyz')letter.add(new Option(ch.toUpperCase(),ch))
- let ranking=null
+ let ranking=null,request=0
  const size=40
  let page=[],pages=[''],selected=null,sorted,source,sourceVersion,busy=false
  const topicKey=profileKey('uwgLastDictionaryTopic'),batchChoice=$('#batchChoice')
@@ -168,7 +170,7 @@ function dictionaryManager(icon){
   preview();note('');f.topic.focus()
  }
  function* matching(after){
-  const prefix=norm(search.value),topic=filter.value
+  const prefix=wordKey(search.value),topic=filter.value
   const list=topic&&topic!=='<>'?lex.topics[topic]||[]:lex.keys
   if(source!==list||sourceVersion!==wordVersion()||sorted.length!==list.length){
    sorted=list.slice().sort()
@@ -216,7 +218,7 @@ function dictionaryManager(icon){
   try{
    const limit=size*5,topic=filter.value,ch=letter.value
    let packed
-   if(target.total===null&&!norm(search.value)&&['','Chemistry','Geography'].includes(topic)){
+   if(target.total===null&&!wordKey(search.value)&&!target.filters.suffix&&!target.filters.contains&&['','Chemistry','Geography'].includes(topic)){
     const counts={Chemistry:chemistryCount(),Geography:geographyCount()}
     packed=await leaders(ch,topic?{[topic]:counts[topic]}:counts,visiblePackWord,limit)
     if(!active())return
@@ -226,7 +228,7 @@ function dictionaryManager(icon){
     if(!active())return false
     status.textContent='Checked '+fmt(n)+' words...'
     return true
-   })
+   },target.filters)
    if(!result||!active())return
    target.longest.push(...result.longest)
    target.shortest.push(...result.shortest)
@@ -240,8 +242,9 @@ function dictionaryManager(icon){
    $('#pageNumber').textContent=''
   }
  }
- function list(reset=false){
+ async function list(reset=false){
   if(!form.isConnected)return
+  const current=++request,filters=fragments()
   if(reset)pages=['']
   $('#dictionaryCount').textContent=fmt(wordCount())+' words'+(pendingWords()?' · '+fmt(pendingWords())+' pending':'')
   order.disabled=!letter.value
@@ -250,9 +253,9 @@ function dictionaryManager(icon){
   download.setAttribute('aria-label',download.title)
   let ranked
   if(letter.value){
-   const key=JSON.stringify([letter.value,norm(search.value),filter.value,wordVersion(),packCount(),wordCount()])
+   const key=JSON.stringify([letter.value,wordKey(search.value),filters,filter.value,wordVersion(),packCount(),wordCount()])
    if(ranking?.key!==key){
-    ranking={key,longest:[],shortest:[],total:null}
+    ranking={key,filters,longest:[],shortest:[],total:null}
     pages=['']
    }
    if(ranking.scanning)return
@@ -265,10 +268,19 @@ function dictionaryManager(icon){
   }else{
    ranking=null
    const results=[]
-   for(const w of matching(pages.at(-1))){
-    results.push(w)
-    if(results.length>size)break
-   }
+   let searching=false
+   const done=await scanWords(matching(pages.at(-1)),filters,w=>results.push(w)<=size,n=>{
+    if(current!==request||!form.closest('dialog')?.open||!unlocked())return false
+    if(!searching){
+     searching=true
+     page=[]
+     rows.innerHTML='<p>Searching...</p>'
+     button('prev').disabled=button('next').disabled=download.disabled=true
+    }
+    $('#pageNumber').textContent='Checked '+fmt(n)+' words...'
+    return true
+   })
+   if(!done||current!==request||!form.isConnected)return
    if(!results.length&&pages.length>1){pages.pop();return list()}
    page=results.slice(0,size)
    button('next').disabled=results.length<=size
@@ -311,7 +323,19 @@ function dictionaryManager(icon){
  }
  button('prev').onclick=()=>{pages.pop();list()}
  button('next').onclick=()=>{pages.push(page.at(-1));list()}
- search.oninput=filter.onchange=letter.onchange=order.onchange=()=>list(true)
+ // Without a prefix, every keystroke can otherwise start a full dictionary scan.
+ let searchTimer
+ search.oninput=contains.oninput=ending.oninput=()=>{
+  clearTimeout(searchTimer)
+  if(search.value.trim()||!(ending.value.trim()||contains.value.trim()))return list(true)
+  request++
+  ranking=null
+  page=[]
+  button('prev').disabled=button('next').disabled=button('export').disabled=true
+  rows.innerHTML='<p>Searching...</p>'
+  searchTimer=setTimeout(()=>list(true),150)
+ }
+ filter.onchange=letter.onchange=order.onchange=()=>{clearTimeout(searchTimer);list(true)}
  function endRepair(saved=false){
   const [words,topic,definition]=repair.draft
   editor()
@@ -353,7 +377,7 @@ function dictionaryManager(icon){
     await saveEntry(entry,topics,definitions)
     if(form.isConnected){editor(dictionaryEntry(entry.word));note('Saved '+entry.word+'.')}
    }else{
-    const words=f.words.value.split(/\r?\n/).map(w=>cleanWord(norm(w))).filter(Boolean)
+    const words=f.words.value.split(/\r?\n/).map(wordKey).filter(Boolean)
     if(words.length&&!topic&&!confirm('Publish '+fmt(words.length)+' '+(words.length===1?'word':'words')+' without a topic?'))return
     const added=await addWords(words,topic,f.definition.value.trim())
     if(added)remember(topic)
@@ -382,15 +406,17 @@ function dictionaryManager(icon){
  button('export').onclick=()=>run(async()=>{
   const parts=[],enc=new TextEncoder()
   let chunk='',n=0
-  for(const word of letter.value?page:matching('')){
+  const done=await scanWords(letter.value?page:matching(''),fragments(),word=>{
    chunk+=word+'\n';n++
    if(chunk.length>1000000){
     parts.push(enc.encode(chunk));chunk=''
-    note('Exporting '+fmt(n)+' words...')
-    await new Promise(r=>setTimeout(r,0))
-    if(!form.isConnected||!unlocked()||!document.querySelector('dialog').open)return
    }
-  }
+  },()=>{
+   if(!form.isConnected||!unlocked()||!document.querySelector('dialog').open)return false
+   note('Exporting '+fmt(n)+' words...')
+   return true
+  })
+  if(!done)return
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([...parts,chunk],{type:'text/plain'}))
   a.download='UWG-dictionary.txt';a.click()

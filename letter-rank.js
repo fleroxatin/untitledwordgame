@@ -19,12 +19,26 @@ export function windowFor(limit,direction,after){
  return {rows,offer}
 }
 
+// Yield even for rare substrings and endings that require scanning entire packs.
+export async function scanWords(words,{suffix,contains},visit,progress){
+ let scanned=0,frame=performance.now()
+ for(const word of words){
+  if((!suffix||word.endsWith(suffix))&&(!contains||word.includes(contains))&&visit(word)===false)break
+  if(++scanned%2048===0&&performance.now()-frame>=12){
+   if(!progress(scanned))return false
+   await new Promise(done=>setTimeout(done,0))
+   frame=performance.now()
+  }
+ }
+ return true
+}
+
 // Collect both tie orders together so changing length order is instant.
-export async function rankLetter(words,letter,limit,previous,progress){
+export async function rankLetter(words,letter,limit,previous,progress,filters={}){
  const longest=windowFor(limit,-1,previous.longest.at(-1))
  const shortest=windowFor(limit,1,previous.shortest.at(-1))
- let scanned=0,total=0,frame=performance.now()
- for(const word of words){
+ let total=0
+ const done=await scanWords(words,filters,word=>{
   let count=0
   for(let i=word.indexOf(letter);i!==-1;i=word.indexOf(letter,i+1))count++
   if(count){
@@ -32,14 +46,8 @@ export async function rankLetter(words,letter,limit,previous,progress){
    longest.offer(word,count)
    shortest.offer(word,count)
   }
-  if(++scanned%2048===0&&performance.now()-frame>=12){
-   if(!progress(scanned))return
-   if(globalThis.scheduler?.yield)await scheduler.yield()
-   else await new Promise(done=>setTimeout(done,0))
-   frame=performance.now()
-  }
- }
- return {longest:longest.rows,shortest:shortest.rows,total}
+ },progress)
+ if(done)return {longest:longest.rows,shortest:shortest.rows,total}
 }
 
 // Each pack stores 256 leaders per order. Once 200 visible leaders remain,

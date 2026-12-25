@@ -1,4 +1,4 @@
-import {common,lex,norm,has,choice,random,shuffle,range,target,candidate,topicsFor} from './dictionary.js'
+import {common,lex,norm,wordKey,has,choice,random,shuffle,range,target,candidate,topicsFor} from './dictionary.js'
 import {elements,roman,problem,crossword} from './quiz.js'
 
 export const modes={normal:'Word Chain',word_battle:'Word Battle',all_words:'All words',reverse_chain:'Reverse Word Chain',middle_chain:'Middle Letter Chain',first_letter:'First Letter Rush',last_letter:'Last Letter Rush',typing_battle:'Word Typing Battle',chain_battle:'Chain Battle',scramble:'Scramble',initial_quiz:'Initial Quiz',panel_flip:'Word Panel Flip',word_rain:'Word Rain',five_letter_relay:'Five Letter Relay',drawing_quiz:'Drawing Quiz',word_mix:'Word Mix',word_overlap:'Word Overlap',reverse_overlap:'Reverse Word Overlap',speed_quiz:'Speed Quiz',calculation_battle:'Calculation Battle',calculation_relay:'Calculation Relay',calculation_crossword:'Calculation Crossword','369':'369'}
@@ -39,7 +39,10 @@ function claimMission(s,word){
 }
 const waits=[[6,8],[4,6],[3,4],[2,3],[0,0],[0,0],[0,0]]
 const caps=[9,11,14,29,99,299,Infinity]
+// A leading apostrophe stays in the displayed headword but is not a chain letter.
+const lettersOf=w=>w[0]==="'"?w.slice(1):w
 const next=(m,w)=>{
+ w=lettersOf(w)
  if(m==='middle_chain')return [...new Set([w[Math.floor((w.length-1)/2)],w[Math.floor(w.length/2)]])].join('')
  if(m==='word_overlap')return w.slice(-3)
  if(m==='reverse_overlap')return w.slice(0,3)
@@ -54,11 +57,12 @@ const mixFits=(w,letters)=>{
 export function valid(w,s,p,used){
  const {mode:m,short,long}=s.cfg,r=m==='chain_battle'?p.req:s.req
  const free=m==='all_words'||m==='word_battle'
- if(!w||!has(w)||used.has(w)||(!free&&!/^[a-z0-9]+$/.test(w)))return false
+ if(!w||!has(w)||used.has(w)||(!free&&!/^'?[a-z0-9]+$/.test(w)))return false
  const length=w.replace(/[^a-z0-9]/g,'').length
  if(!length||(long&&length<10)||(short&&length>9))return false
  if(m==='word_battle')return topicsFor(w).includes(s.topic)
  if(free)return true
+ w=lettersOf(w)
  if(m==='word_mix')return mixFits(w,s.letters)
  if(m==='middle_chain')return r.includes(w[0])
  if(m==='last_letter'||m==='reverse_chain'||(m==='reverse_overlap'&&s.chain>0))return w.endsWith(r)
@@ -228,7 +232,8 @@ export class Match {
  submit(id,raw,t=Date.now(),clue=-1){
   const s=this.s,m=this.mode,p=this.active.find(x=>x.id===id),turn=turns.includes(m)
   if(!p||typeof raw!=='string'||raw.length>1500||s.phase!=='play'||s.hold||t>=s.end||id===s.artist||turn&&(id!==s.turn||t>=s.deadline))return
-  let w=norm(raw),correct=false
+  const numeric=m==='369'||m.startsWith('calculation_')||m==='speed_quiz'
+  let w=numeric?norm(raw):wordKey(raw),correct=false
   if(!w)return
   const used=m==='chain_battle'?this.own.get(id):this.used
   if(m==='panel_flip'){
