@@ -1,5 +1,5 @@
 import {chemistryCount} from './chemistry.js'
-import {rankLetter,leaders,scanWords,parseLetters,containsKey} from './letter-rank.js?v=letter-groups'
+import {rankLetter,leaders,scanWords,parseLetters,containsKey} from './letter-rank.js?v=length'
 import {showWordInfo,wordInfo} from './word-info.js'
 import {lex,norm,wordKey,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
 import {esc} from './effects.js'
@@ -69,9 +69,9 @@ function dictionaryManager(icon){
   '<label>Ends with<input id="wordEnd" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
   '<label>Topic<select id="topicFilter" aria-label="Filter by topic"></select></label></div>'+
   '<div class="letterFilters"><label>Most of<input type="search" id="rankLetter" aria-label="Most occurrences of letters" list="letterList" maxlength="100" autocomplete="off" spellcheck="false" placeholder="A, E, I"><datalist id="letterList"></datalist></label>'+
-  '<label>Length<select id="rankOrder" disabled><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label>'+
+  '<label>Length<select id="rankOrder"><option value="">Default</option><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label>'+
   '<label class="lettersOnly"><input id="lettersOnly" type="checkbox">A&ndash;Z only</label></div>'+
-  '<label class="longestRow"><input id="longestWord" type="checkbox">Longest topicless word</label>'+
+  '<label class="longestRow"><input id="longestWord" type="checkbox"><span>Longest topicless word</span></label>'+
   '<div id="dictionaryRows" aria-label="Dictionary entries"></div>'+
   '<div class="catalogPages">'+tool('prev',icon('ChevronRight'),'Previous page')+'<span id="pageNumber"></span>'+tool('next',icon('ChevronRight'),'Next page')+'</div></div>'+
   '<form id="wordEditor"><div class="editorHead"><strong id="editorTitle">Add words</strong>'+tool('new',icon('Plus'),'New words')+'</div>'+
@@ -90,7 +90,7 @@ function dictionaryManager(icon){
  const lettersOnly=$('#lettersOnly'),longest=$('#longestWord')
  const wordFilters=()=>({suffix:wordKey(ending.value),contains:containsKey(contains.value,wordKey),lettersOnly:lettersOnly.checked,longestWord:longest.checked})
  for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')$('#letterList').append(new Option(ch,ch))
- let ranking=null,request=0
+ let ranking=null,request=0,preferredOrder=''
  const size=40
  let page=[],pages=[''],selected=null,sorted,source,sourceVersion,busy=false
  const topicKey=profileKey('uwgLastDictionaryTopic'),batchChoice=$('#batchChoice')
@@ -220,7 +220,7 @@ function dictionaryManager(icon){
  async function scan(target){
   target.scanning=true
   page=[]
-  rows.innerHTML='<p role="status">Counting letters...</p>'
+  rows.innerHTML='<p role="status">'+(target.letters.length?'Counting letters...':'Sorting by length...')+'</p>'
   const status=rows.firstChild
   const active=()=>ranking===target&&form.isConnected&&form.closest('dialog')?.open&&unlocked()
   button('prev').disabled=button('next').disabled=button('export').disabled=true
@@ -229,7 +229,7 @@ function dictionaryManager(icon){
    const topic=filter.value,ch=target.letters.join(',')
    const previewSize=target.letters.length>1?size:size*5
    let packed
-   if(ch&&target.total===null&&!wordKey(search.value)&&!target.filters.suffix&&!target.filters.contains&&['','Chemistry','Geography'].includes(topic)){
+   if(target.total===null&&!wordKey(search.value)&&!target.filters.suffix&&!target.filters.contains&&['','Chemistry','Geography'].includes(topic)){
     const counts={Chemistry:chemistryCount(),Geography:geographyCount()}
     packed=await leaders(ch,topic?{[topic]:counts[topic]}:counts,visiblePackWord,previewSize,target.filters)
     if(!active())return
@@ -259,7 +259,11 @@ function dictionaryManager(icon){
   if(reset)pages=['']
   $('#dictionaryCount').textContent=fmt(wordCount())+' words'+(pendingWords()?' · '+fmt(pendingWords())+' pending':'')
   const letters=longest.checked?[]:parseLetters(letter.value)
-  order.disabled=!letters?.length
+  // Default is alphabetical browsing. Letter frequency uses longest as
+  // its initial tie-break without changing the user's saved length choice.
+  order.options[0].hidden=!!letters?.length||longest.checked
+  order.value=preferredOrder||(order.options[0].hidden?'longest':'')
+  $('.longestRow span').textContent=order.value==='shortest'?'Shortest topicless word':'Longest topicless word'
   const download=button('export')
   letter.setAttribute('aria-invalid',String(!letters))
   if(!letters){
@@ -269,7 +273,7 @@ function dictionaryManager(icon){
    $('#pageNumber').textContent=''
    return
   }
-  const byRank=longest.checked||letters.length
+  const byRank=!!order.value
   download.title=byRank?'Download ranked page':'Download matching words'
   download.setAttribute('aria-label',download.title)
   let ranked
@@ -314,8 +318,13 @@ function dictionaryManager(icon){
    let stats=''
    if(ranked){
     const {counts,letters:n}=wordInfo(w)
-    const summary=longest.checked?n+' letters':letters.length===1?letters[0].toUpperCase()+' × '+ranked[i].count:ranked[i].count+' total'
-    const detail=letters.length>1?letters.map(l=>l.toUpperCase()+' × '+(counts.get(l)||0)).join(' · '):w.length+' chars'
+    const chars=w.length+(w.length===1?' char':' chars')
+    const letterCount=n+(n===1?' letter':' letters')
+    let summary=longest.checked?letterCount:chars,detail=longest.checked?chars:letterCount
+    if(letters.length){
+     summary=letters.length===1?letters[0].toUpperCase()+' × '+ranked[i].count:ranked[i].count+' total'
+     detail=letters.length>1?letters.map(l=>l.toUpperCase()+' × '+(counts.get(l)||0)).join(' · '):chars
+    }
     stats='<span class="letterStats"><b>'+summary+'</b><small title="'+detail+'">'+detail+'</small></span>'
    }
    return '<button type="button" data-idx="'+i+'" aria-pressed="'+(w===selected?.word)+'" title="'+esc(w)+'"><span><b>'+esc(w)+'</b>'+
@@ -354,7 +363,7 @@ function dictionaryManager(icon){
  let searchTimer
  search.oninput=contains.oninput=ending.oninput=letter.oninput=()=>{
   clearTimeout(searchTimer)
-  if(!longest.checked&&!letter.value&&(search.value.trim()||!(ending.value.trim()||contains.value)))return list(true)
+  if(!longest.checked&&!preferredOrder&&!letter.value&&(search.value.trim()||!(ending.value.trim()||contains.value)))return list(true)
   request++
   ranking=null
   page=[]
@@ -362,19 +371,23 @@ function dictionaryManager(icon){
   rows.innerHTML='<p>Searching...</p>'
   searchTimer=setTimeout(()=>list(true),150)
  }
- let previousTopic='',previousOrder=''
+ let previousTopic=''
  longest.onchange=()=>{
   if(longest.checked){
-   previousTopic=filter.value;previousOrder=order.value
-   filter.value='<>';order.value='longest'
+   previousTopic=filter.value
+   filter.value='<>'
   }else{
-   filter.value=previousTopic;order.value=previousOrder
+   filter.value=previousTopic
    if(filter.selectedIndex<0)filter.value=''
   }
   filter.disabled=letter.disabled=longest.checked
   clearTimeout(searchTimer);list(true)
  }
- filter.onchange=order.onchange=lettersOnly.onchange=()=>{clearTimeout(searchTimer);list(true)}
+ filter.onchange=order.onchange=lettersOnly.onchange=e=>{
+  clearTimeout(searchTimer)
+  if(e.target===order)preferredOrder=order.value
+  list(true)
+ }
  function endRepair(saved=false){
   const [words,topic,definition]=repair.draft
   editor()
@@ -422,7 +435,7 @@ function dictionaryManager(icon){
     if(added)remember(topic)
     if(!form.isConnected)return
     editor();longest.checked=letter.disabled=filter.disabled=false
-    letter.value=filter.value='';search.value=words[0]||'';pages=['']
+    preferredOrder=letter.value=filter.value='';search.value=words[0]||'';pages=['']
     note('Published '+fmt(added)+'. Duplicates skipped: '+fmt(words.length-added)+'.')
    }
   })

@@ -1,9 +1,9 @@
 // Only retain a window of leading results. The packed dictionaries can hold
 // millions of words, so never expand all matches into individual objects.
-export function windowFor(limit,direction,after){
+export function windowFor(limit,direction,after,byLength=false){
  const rows=[]
- const compare=(word,count,item)=>item.count-count||
-  direction*(word.length-item.word.length)||(word<item.word?-1:word>item.word?1:0)
+ const compare=(word,count,item)=>(byLength?direction*(count-item.count):
+  item.count-count||direction*(word.length-item.word.length))||(word<item.word?-1:word>item.word?1:0)
  function offer(word,count){
   if(after&&compare(word,count,after)<=0)return
   if(rows.length===limit&&compare(word,count,rows[limit-1])>=0)return
@@ -52,15 +52,16 @@ export async function scanWords(words,filters,visit,progress){
 // Collect both tie orders together so changing length order is instant.
 export async function rankLetter(words,letter,limit,previous,progress,filters={}){
  const letters=parseLetters(letter)
- if(!letters||!letters.length&&!filters.longestWord)throw Error('Choose one or more letters.')
+ if(!letters)throw Error('Choose individual letters separated by commas.')
+ const byLength=!letters.length
  const selected=new Uint8Array(128)
  for(const c of letters)selected[c.charCodeAt(0)]=1
- const longest=windowFor(limit,-1,previous.longest.at(-1))
- const shortest=windowFor(limit,1,previous.shortest.at(-1))
+ const longest=windowFor(limit,-1,previous.longest.at(-1),byLength)
+ const shortest=windowFor(limit,1,previous.shortest.at(-1),byLength)
  let total=0
  const done=await scanWords(words,filters,word=>{
   let count=0
-  if(filters.longestWord)count=word.replace(/\P{L}/gu,'').length
+  if(byLength)count=filters.longestWord?word.replace(/\P{L}/gu,'').length:word.length
   else if(letters.length===1){
    for(let i=word.indexOf(letters[0]);i!==-1;i=word.indexOf(letters[0],i+1))count++
   }else{
@@ -79,7 +80,7 @@ export async function rankLetter(words,letter,limit,previous,progress,filters={}
 // no unindexed word in that pack can enter the first five pages.
 let packIndex
 async function unpack(name){
- const response=await fetch(name+'.gz'+(name==='geography'?'':'?v=chem-forms'))
+ const response=await fetch(name+'.gz'+(name==='geography'?'':name==='letter-index'?'?v=length':'?v=chem-forms'))
  if(!response.ok)throw Error('Missing '+name)
  const bytes=new Uint8Array(await response.arrayBuffer())
  if(bytes[0]!==31)return bytes
@@ -122,7 +123,7 @@ export async function leaders(letter,counts,visible,limit,filters={}){
  packIndex??=loadIndex().catch(()=>null)
  const index=await packIndex
  const letters=parseLetters(letter)
- if(!letters?.length)return
+ if(!letters)return
  const packs=[]
  for(const [topic,count] of Object.entries(counts)){
   const pack=index?.[topic]
@@ -132,7 +133,9 @@ export async function leaders(letter,counts,visible,limit,filters={}){
  if(letters.length>1)return combinedLeaders(packs,letters,visible,limit,filters)
  const words=new Set()
  for(const pack of packs){
-  for(const order of pack.words[letters[0]]){
+  const orders=letters.length?pack.words[letters[0]]:filters.lettersOnly?pack.azLength:pack.length
+  if(!orders)return
+  for(const order of orders){
    const valid=order.filter(word=>matches(word,filters)&&visible(word))
    if(valid.length<limit)return
    for(const word of valid)words.add(word)

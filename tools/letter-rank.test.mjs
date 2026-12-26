@@ -41,6 +41,19 @@ test('longest word orders by letters, omitting phrases and keeping ties alphabet
  const result=await rankLetter(['cabin','longer phrase','cafe','z123456','admit'],'',40,empty(),()=>true,{longestWord:true})
  assert.deepEqual(names(result.longest),['admit','cabin','cafe','z123456'])
  assert.deepEqual(result.longest.map(r=>r.count),[5,5,4,1])
+ assert.deepEqual(names(result.shortest),['z123456','cafe','admit','cabin'])
+})
+test('Length works without Most of and pages both directions independently',async()=>{
+ const words=['abacus','tea','coffee','a','bee','two words']
+ const first=await rankLetter(words,'',3,empty(),()=>true)
+ assert.deepEqual(names(first.longest),['two words','abacus','coffee'])
+ assert.deepEqual(names(first.shortest),['a','bee','tea'])
+ const next=await rankLetter(words,'',3,first,()=>true)
+ assert.deepEqual(names(next.longest),['bee','tea','a'])
+ assert.deepEqual(names(next.shortest),['abacus','coffee','two words'])
+ const filtered=await rankLetter(words,'',40,empty(),()=>true,{lettersOnly:true,contains:'e'})
+ assert.deepEqual(names(filtered.shortest),['bee','tea','coffee'])
+ assert.deepEqual(names(filtered.longest),['coffee','bee','tea'])
 })
 test('admin statistics distinguish letters, words and punctuation',()=>{
  const info=wordInfo("A cat's hat")
