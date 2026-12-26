@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {inflateSync} from '../inflate.js'
 import {cleanWord,stripTert} from '../word-form.js'
 import {lex,changeEntry,removeEntries,has,wordKey,dictionaryEntry} from '../dictionary.js'
-import {Match,defaults} from '../game.js'
+import {Match,defaults,valid} from '../game.js'
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url))
 const load=name=>JSON.parse(gunzipSync(read(name+'.gz')))
@@ -84,6 +84,23 @@ test('English compounds and apostrophe spellings are playable on an A turn',()=>
    assert.equal(s.last.w,raw.startsWith('Asp')?'aspergers':raw.startsWith('\u02bb')?"'akohekohe":raw)
    assert.equal(s.req,s.last.w.at(-1))
    assert.ok(match.used.has(wordKey(raw)))
+  }
+ }finally{removeEntries(examples)}
+})
+
+test('English proverbs and idioms work in All words without opening Word Chain to phrases',()=>{
+ const english=load('english')
+ const examples=["what you don't know can't hurt you",'if the cap fits you wear it',
+  'a child may have too much of its mothers blessing','a camel is a horse designed by committee',
+  'all is not gold that glitters','got up on the wrong side of bed'].map(wordKey)
+ const spaced=english.reduce((n,w)=>n+Number(w.includes(' ')),0)
+ assert.ok(spaced>300000&&spaced<english.length/2)
+ try{
+  for(const w of examples){
+   assert.ok(english.includes(w),w)
+   changeEntry(w,[],[])
+   assert.equal(valid(w,{cfg:{...defaults,mode:'all_words'}},{},new Set()),true)
+   assert.equal(valid(w,{cfg:defaults,req:w[0]},{},new Set()),false)
   }
  }finally{removeEntries(examples)}
 })

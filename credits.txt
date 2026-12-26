@@ -310,6 +310,28 @@ SCOWL 2020.12.07 by Kevin Atkinson and contributors, filtered word lists.
 https://wordlist.aspell.net/other/ and https://deb.debian.org/debian/pool/main/s/scowl/
 Copyright 2000-2018 by Kevin Atkinson. Full notices in SCOWL-license.txt.
 Rebuild with tools/expand-english.mjs and tools/build-glosses.mjs.
+
+English expressions: tools/build-phrases.mjs and tools/build-glosses.mjs.
+Wiktionary (above): selected multiword entries, variant forms, and adapted
+glosses from the English, Middle English, and Old English data via Kaikki.
+Additional historical headings, proverbs, similes and collocations, normalized
+and deduplicated from these Project Gutenberg editions (pg<ID>-images.html):
+Thomas Preston, A Dictionary of English Proverbs and Proverbial Phrases
+https://www.gutenberg.org/ebooks/39281
+Alexander Hislop, The Proverbs of Scotland
+https://www.gutenberg.org/ebooks/26150
+Walter K. Kelly, Proverbs of All Nations
+https://www.gutenberg.org/ebooks/63190
+John Camden Hotten, The Slang Dictionary and A Dictionary of Modern Slang,
+Cant, and Vulgar Words
+https://www.gutenberg.org/ebooks/42108 and https://www.gutenberg.org/ebooks/47018
+Francis Grose, 1811 Dictionary of the Vulgar Tongue
+https://www.gutenberg.org/ebooks/5402
+George H. Maines and Bruce Grant, Wise-crack Dictionary
+https://www.gutenberg.org/ebooks/77369
+Grenville Kleiser, Fifteen Thousand Useful Phrases
+https://www.gutenberg.org/ebooks/18362
+
 Additional public-domain Webster's definitions from OPTED v0.03 (Ralph Sutherland):
 https://www.mso.anu.edu.au/~ralph/OPTED/ based on the Project Gutenberg 1913 Webster's Unabridged Dictionary.
 HTML removed; entries and parts of speech normalized, filtered and merged with other sources.

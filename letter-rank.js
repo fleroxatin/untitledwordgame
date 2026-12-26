@@ -19,9 +19,20 @@ export function windowFor(limit,direction,after){
  return {rows,offer}
 }
 
-function matches(word,{suffix,contains,lettersOnly}){
+export function parseLetters(input){
+ if(!input.trim())return []
+ const parts=input.toLowerCase().split(',').map(ch=>ch.trim())
+ return parts.every(ch=>/^[a-z]$/.test(ch))?[...new Set(parts)]:null
+}
+
+export function containsKey(raw,normalize){
+ if(!raw)return ''
+ if(!raw.trim())return ' '
+ return (/^\s/.test(raw)?' ':'')+normalize(raw)+(/\s$/.test(raw)?' ':'')
+}
+function matches(word,{suffix,contains,lettersOnly,longestWord}){
  return (!suffix||word.endsWith(suffix))&&(!contains||word.includes(contains))&&
-  (!lettersOnly||/^[a-zA-Z]+$/.test(word))
+  (!lettersOnly||/^[a-zA-Z]+$/.test(word))&&(!longestWord||!word.includes(' '))
 }
 
 // Yield even for rare substrings and endings that require scanning entire packs.
@@ -40,12 +51,21 @@ export async function scanWords(words,filters,visit,progress){
 
 // Collect both tie orders together so changing length order is instant.
 export async function rankLetter(words,letter,limit,previous,progress,filters={}){
+ const letters=parseLetters(letter)
+ if(!letters||!letters.length&&!filters.longestWord)throw Error('Choose one or more letters.')
+ const selected=new Uint8Array(128)
+ for(const c of letters)selected[c.charCodeAt(0)]=1
  const longest=windowFor(limit,-1,previous.longest.at(-1))
  const shortest=windowFor(limit,1,previous.shortest.at(-1))
  let total=0
  const done=await scanWords(words,filters,word=>{
   let count=0
-  for(let i=word.indexOf(letter);i!==-1;i=word.indexOf(letter,i+1))count++
+  if(filters.longestWord)count=word.replace(/\P{L}/gu,'').length
+  else if(letters.length===1){
+   for(let i=word.indexOf(letters[0]);i!==-1;i=word.indexOf(letters[0],i+1))count++
+  }else{
+   for(let i=0;i<word.length;i++)count+=selected[word.charCodeAt(i)]||0
+  }
   if(count){
    total++
    longest.offer(word,count)
@@ -74,14 +94,45 @@ async function loadIndex(){
  }))
  return index
 }
+// A word outside every selected letter's list cannot exceed the sum of
+// their last scores. Strictly beat that bound so ties are never dropped.
+export function combinedLeaders(packs,letters,visible,limit,filters={}){
+ const words=new Set()
+ let ceiling=0
+ for(const pack of packs){
+  let bound=0
+  for(const ch of letters){
+   const list=pack.words[ch]?.[0]
+   if(!list)return
+   if(list.length)bound+=list.at(-1).split(ch).length-1
+   for(const word of list)words.add(word)
+  }
+  ceiling=Math.max(ceiling,bound)
+ }
+ const winners=new Set()
+ for(const word of words){
+  if(!matches(word,filters)||!visible(word))continue
+  let score=0
+  for(const ch of letters)score+=word.split(ch).length-1
+  if(score>ceiling)winners.add(word)
+ }
+ if(winners.size>=limit)return winners
+}
 export async function leaders(letter,counts,visible,limit,filters={}){
  packIndex??=loadIndex().catch(()=>null)
  const index=await packIndex
- const words=new Set()
+ const letters=parseLetters(letter)
+ if(!letters?.length)return
+ const packs=[]
  for(const [topic,count] of Object.entries(counts)){
   const pack=index?.[topic]
-  if(!pack||pack.count!==count||!pack.words[letter])return
-  for(const order of pack.words[letter]){
+  if(!pack||pack.count!==count)return
+  packs.push(pack)
+ }
+ if(letters.length>1)return combinedLeaders(packs,letters,visible,limit,filters)
+ const words=new Set()
+ for(const pack of packs){
+  for(const order of pack.words[letters[0]]){
    const valid=order.filter(word=>matches(word,filters)&&visible(word))
    if(valid.length<limit)return
    for(const word of valid)words.add(word)

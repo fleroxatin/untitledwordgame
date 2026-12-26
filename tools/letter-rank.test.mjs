@@ -1,9 +1,56 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {rankLetter,scanWords} from '../letter-rank.js'
+import {rankLetter,scanWords,parseLetters,containsKey,combinedLeaders} from '../letter-rank.js'
+import {wordInfo} from '../word-info.js'
+import {wordKey} from '../dictionary.js'
 
 const empty=()=>({longest:[],shortest:[]})
 const names=rows=>rows.map(r=>r.word)
+test('comma-separated letters count together without double counting duplicates',async()=>{
+ assert.deepEqual(parseLetters('a, E, a'),['a','e'])
+ assert.deepEqual(parseLetters('  '),[])
+ for(const raw of ['abc','a,,b','e,1'])assert.equal(parseLetters(raw),null)
+ const result=await rankLetter(['aaa','baa','bee','ace','eagle','cab','dry'],'a,E,a',40,empty(),()=>true)
+ assert.deepEqual(names(result.longest),['eagle','aaa','ace','baa','bee','cab'])
+ assert.deepEqual(names(result.shortest),['aaa','eagle','ace','baa','bee','cab'])
+ assert.deepEqual(result.longest.map(r=>r.count),[3,3,2,2,2,1])
+})
+test('combined letter shortcut falls back to scanning for an unproven win or tie',()=>{
+ const pack={words:{a:[['aaaae','aa']],e:[['eeeea','ee']]}}
+ const top=(n,visible=()=>true)=>combinedLeaders([pack],['a','e'],visible,n)
+ assert.deepEqual([...top(2)],['aaaae','eeeea'])
+ assert.equal(top(2,w=>w!=='aaaae'),undefined)
+ assert.equal(top(3),undefined)
+ pack.words.a[0][0]='aaaa'
+ assert.equal(top(2),undefined)
+ assert.deepEqual([...top(1)],['eeeea'])
+ const other={words:{a:[['aaa']],e:[['eee']]}}
+ assert.equal(combinedLeaders([pack,other],['a','e'],()=>true,1),undefined)
+})
+test('Contains preserves spaces alone and either side of a word',async()=>{
+ const words=['there','the first','on the road','on their own','bathe']
+ for(const [query,expected] of [
+  [' ',words.slice(1,4)],[' the ',['on the road']],['the ',words.slice(1,3)],[' the',words.slice(2,4)]
+ ]){
+  const results=[]
+  await scanWords(words,{contains:containsKey(query,wordKey)},w=>results.push(w),()=>true)
+  assert.deepEqual(results,expected)
+ }
+})
+test('longest word orders by letters, omitting phrases and keeping ties alphabetical',async()=>{
+ const result=await rankLetter(['cabin','longer phrase','cafe','z123456','admit'],'',40,empty(),()=>true,{longestWord:true})
+ assert.deepEqual(names(result.longest),['admit','cabin','cafe','z123456'])
+ assert.deepEqual(result.longest.map(r=>r.count),[5,5,4,1])
+})
+test('admin statistics distinguish letters, words and punctuation',()=>{
+ const info=wordInfo("A cat's hat")
+ assert.equal(info.letters,8)
+ assert.equal(info.words,3)
+ assert.equal(info.characters,11)
+ assert.equal(info.counts.size,5)
+ assert.equal(info.counts.get('a'),3)
+ assert.equal(info.counts.get('t'),2)
+})
 test('A-Z only filters original spellings before paging, exporting and ranking',async()=>{
  const words=['after blessing','after-blessing','abc123',"'akohekohe",'caf\u00e9','UWG','afterblessing','blessing','blessings']
  const all=[],letters=[]

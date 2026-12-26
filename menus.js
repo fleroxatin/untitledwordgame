@@ -3,6 +3,8 @@ import {meaning} from './meanings.js?v=english-senses'
 import {modes,order,missionRules} from './game.js'
 import {rooms} from './network.js'
 import {esc} from './effects.js'
+import {unlocked} from './admin.js'
+import {showWordInfo} from './word-info.js'
 
 const $=q=>document.querySelector(q)
 const rules=[...missionRules,['human','No bots'],['recent','Exclude last room']]
@@ -49,8 +51,9 @@ export function dictionary(ui,initial=''){
  const {popup,icon}=ui
  popup('Dictionary','<form id="dict">'+
  '<label for="query">Search word</label><input id="query" type="search" autocomplete="off" maxlength="1500" required>'+
- '<div id="defs" aria-live="polite"></div><div class="dialogActions"><button type="button" id="bookmark" hidden></button><button type="submit">Search</button></div></form>')
+ '<div id="defs" aria-live="polite"></div><div class="wordInfo"></div><div class="dialogActions"><button type="button" id="bookmark" hidden></button><button type="submit">Search</button></div></form>')
  const form=$('#dict'),box=$('#query'),defs=$('#defs'),mark=$('#bookmark')
+ const info=form.querySelector('.wordInfo')
  const updateMark=w=>{
   const added=saved().includes(w)
   mark.innerHTML=icon(added?'BookmarkCheck':'Bookmark')+(added?'Saved':'Save word')
@@ -63,6 +66,7 @@ export function dictionary(ui,initial=''){
   const w=wordKey(box.value)
   box.value=w
   mark.hidden=!has(w)
+  showWordInfo(info,unlocked()&&!mark.hidden?w:'')
   defs.innerHTML=has(w)?meaning(w)||esc(w):w?'No matching word.':''
   defs.scrollTop=0
   updateMark(w)
@@ -81,7 +85,7 @@ export function dictionary(ui,initial=''){
   save(list.includes(w)?list.filter(x=>x!==w):[w,...list])
   updateMark(w)
  }
- box.oninput=()=>{query++;mark.hidden=true;defs.textContent='';defs.removeAttribute('aria-busy')}
+ box.oninput=()=>{query++;mark.hidden=true;info.replaceChildren();defs.textContent='';defs.removeAttribute('aria-busy')}
  form.onsubmit=e=>{e.preventDefault();lookup()}
  if(initial){box.value=initial;lookup()}
 }

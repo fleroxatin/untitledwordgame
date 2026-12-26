@@ -1,5 +1,6 @@
 import {chemistryCount} from './chemistry.js'
-import {rankLetter,leaders,scanWords} from './letter-rank.js?v=letters-only'
+import {rankLetter,leaders,scanWords,parseLetters,containsKey} from './letter-rank.js?v=letter-groups'
+import {showWordInfo,wordInfo} from './word-info.js'
 import {lex,norm,wordKey,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
 import {esc} from './effects.js'
 import {missions} from './game.js'
@@ -67,14 +68,16 @@ function dictionaryManager(icon){
   '<label>Contains<input id="wordContains" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
   '<label>Ends with<input id="wordEnd" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
   '<label>Topic<select id="topicFilter" aria-label="Filter by topic"></select></label></div>'+
-  '<div class="letterFilters"><label>Most of<select id="rankLetter" aria-label="Most occurrences of a letter"><option value="">Off</option></select></label>'+
+  '<div class="letterFilters"><label>Most of<input type="search" id="rankLetter" aria-label="Most occurrences of letters" list="letterList" maxlength="100" autocomplete="off" spellcheck="false" placeholder="A, E, I"><datalist id="letterList"></datalist></label>'+
   '<label>Length<select id="rankOrder" disabled><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label>'+
   '<label class="lettersOnly"><input id="lettersOnly" type="checkbox">A&ndash;Z only</label></div>'+
+  '<label class="longestRow"><input id="longestWord" type="checkbox">Longest topicless word</label>'+
   '<div id="dictionaryRows" aria-label="Dictionary entries"></div>'+
   '<div class="catalogPages">'+tool('prev',icon('ChevronRight'),'Previous page')+'<span id="pageNumber"></span>'+tool('next',icon('ChevronRight'),'Next page')+'</div></div>'+
   '<form id="wordEditor"><div class="editorHead"><strong id="editorTitle">Add words</strong>'+tool('new',icon('Plus'),'New words')+'</div>'+
   '<label id="batchRow" hidden>Untagged submissions<select id="batchChoice"></select></label>'+
   '<label><span id="wordLabel">Words (one per line)</span><textarea name="words" rows="4" required spellcheck="false"></textarea></label>'+
+  '<div class="wordInfo"></div>'+
   '<label><span id="topicLabel">Topic</span><input name="topic" list="wordTopics" placeholder="Optional" autocomplete="off"><datalist id="wordTopics"></datalist></label>'+
   '<label><span id="definitionLabel">Definition</span><textarea name="definition" rows="4" placeholder="Optional"></textarea></label>'+
   '<div class="adminNav"><button class="green" type="submit"></button>'+action('cancel','Cancel')+tool('delete',icon('Trash2'),'Delete word')+'</div>'+
@@ -84,9 +87,9 @@ function dictionaryManager(icon){
  const submit=form.querySelector('[type=submit]'),file=$('#wordFile')
  const button=k=>$('[data-tool="'+k+'"]')
  const letter=$('#rankLetter'),order=$('#rankOrder'),ending=$('#wordEnd'),contains=$('#wordContains')
- const lettersOnly=$('#lettersOnly')
- const wordFilters=()=>({suffix:wordKey(ending.value),contains:wordKey(contains.value),lettersOnly:lettersOnly.checked})
- for(const ch of 'abcdefghijklmnopqrstuvwxyz')letter.add(new Option(ch.toUpperCase(),ch))
+ const lettersOnly=$('#lettersOnly'),longest=$('#longestWord')
+ const wordFilters=()=>({suffix:wordKey(ending.value),contains:containsKey(contains.value,wordKey),lettersOnly:lettersOnly.checked,longestWord:longest.checked})
+ for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')$('#letterList').append(new Option(ch,ch))
  let ranking=null,request=0
  const size=40
  let page=[],pages=[''],selected=null,sorted,source,sourceVersion,busy=false
@@ -125,6 +128,7 @@ function dictionaryManager(icon){
   f.words.readOnly=!!entry
   f.words.rows=entry?2:4
   f.words.value=entry?.word||''
+  showWordInfo(form.querySelector('.wordInfo'),entry?.word)
   f.topic.value=entry?entry.topics.join(', '):remembered
   f.definition.value=entry?.definitions.join('\n')||''
   $('#topicLabel').textContent=entry?'Topics (comma separated)':'Topic'
@@ -186,18 +190,22 @@ function dictionaryManager(icon){
   }
   const pack=packWords(topic,prefix,after)
   let next=pack.next().value
+  // All-topics merges already pass every standard word in order. Only
+  // topic-specific lists need a separate lookup for hidden pack entries.
+  const checkStandard=!!topic
   for(let i=lo;i<sorted.length;i++){
    const w=sorted[i]
    if(!w.startsWith(prefix))break
    if(topic==='<>'&&lex.tags.has(w))continue
    while(next&&next<w){
-    if(visiblePackWord(next))yield next
+    if(visiblePackWord(next,checkStandard))yield next
     next=pack.next().value
    }
+   if(next===w)next=pack.next().value
    yield w
   }
   while(next){
-   if(visiblePackWord(next))yield next
+   if(visiblePackWord(next,checkStandard))yield next
    next=pack.next().value
   }
  }
@@ -218,15 +226,16 @@ function dictionaryManager(icon){
   button('prev').disabled=button('next').disabled=button('export').disabled=true
   $('#pageNumber').textContent='Searching...'
   try{
-   const limit=size*5,topic=filter.value,ch=letter.value
+   const topic=filter.value,ch=target.letters.join(',')
+   const previewSize=target.letters.length>1?size:size*5
    let packed
-   if(target.total===null&&!wordKey(search.value)&&!target.filters.suffix&&!target.filters.contains&&['','Chemistry','Geography'].includes(topic)){
+   if(ch&&target.total===null&&!wordKey(search.value)&&!target.filters.suffix&&!target.filters.contains&&['','Chemistry','Geography'].includes(topic)){
     const counts={Chemistry:chemistryCount(),Geography:geographyCount()}
-    packed=await leaders(ch,topic?{[topic]:counts[topic]}:counts,visiblePackWord,limit,target.filters)
+    packed=await leaders(ch,topic?{[topic]:counts[topic]}:counts,visiblePackWord,previewSize,target.filters)
     if(!active())return
    }
    const words=packed?candidates(topic,packed):matching('')
-   const result=await rankLetter(words,ch,limit,target,n=>{
+   const result=await rankLetter(words,ch,packed?previewSize:size*5,target,n=>{
     if(!active())return false
     status.textContent='Checked '+fmt(n)+' words...'
     return true
@@ -249,15 +258,25 @@ function dictionaryManager(icon){
   const current=++request,filters=wordFilters()
   if(reset)pages=['']
   $('#dictionaryCount').textContent=fmt(wordCount())+' words'+(pendingWords()?' · '+fmt(pendingWords())+' pending':'')
-  order.disabled=!letter.value
+  const letters=longest.checked?[]:parseLetters(letter.value)
+  order.disabled=!letters?.length
   const download=button('export')
-  download.title=letter.value?'Download ranked page':'Download matching words'
+  letter.setAttribute('aria-invalid',String(!letters))
+  if(!letters){
+   page=[];ranking=null
+   rows.innerHTML='<p role="alert">Enter individual letters separated by commas.</p>'
+   button('prev').disabled=button('next').disabled=download.disabled=true
+   $('#pageNumber').textContent=''
+   return
+  }
+  const byRank=longest.checked||letters.length
+  download.title=byRank?'Download ranked page':'Download matching words'
   download.setAttribute('aria-label',download.title)
   let ranked
-  if(letter.value){
-   const key=JSON.stringify([letter.value,wordKey(search.value),filters,filter.value,wordVersion(),packCount(),wordCount()])
+  if(byRank){
+   const key=JSON.stringify([letters,wordKey(search.value),filters,filter.value,wordVersion(),packCount(),wordCount()])
    if(ranking?.key!==key){
-    ranking={key,filters,longest:[],shortest:[],total:null}
+    ranking={key,filters,letters,longest:[],shortest:[],total:null}
     pages=['']
    }
    if(ranking.scanning)return
@@ -292,11 +311,17 @@ function dictionaryManager(icon){
   download.disabled=!page.length
   rows.innerHTML=page.map((w,i)=>{
    const {topics,definitions}=dictionaryEntry(w)
+   let stats=''
+   if(ranked){
+    const {counts,letters:n}=wordInfo(w)
+    const summary=longest.checked?n+' letters':letters.length===1?letters[0].toUpperCase()+' × '+ranked[i].count:ranked[i].count+' total'
+    const detail=letters.length>1?letters.map(l=>l.toUpperCase()+' × '+(counts.get(l)||0)).join(' · '):w.length+' chars'
+    stats='<span class="letterStats"><b>'+summary+'</b><small title="'+detail+'">'+detail+'</small></span>'
+   }
    return '<button type="button" data-idx="'+i+'" aria-pressed="'+(w===selected?.word)+'" title="'+esc(w)+'"><span><b>'+esc(w)+'</b>'+
     (topics.length?'<small class="tag">'+esc(topics.join(', '))+'</small>':'')+
     (definitions.length?'<small>'+esc(definitions[0])+'</small>':'')+'</span>'+
-    (ranked?'<span class="letterStats"><b>'+letter.value.toUpperCase()+' × '+ranked[i].count+'</b><small>'+w.length+' chars</small></span>':'')+
-    icon('Pencil')+'</button>'
+    stats+icon('Pencil')+'</button>'
   }).join('')||'<p>No matching words.</p>'
   rows.scrollTop=0
  }
@@ -327,9 +352,9 @@ function dictionaryManager(icon){
  button('next').onclick=()=>{pages.push(page.at(-1));list()}
  // Without a prefix, every keystroke can otherwise start a full dictionary scan.
  let searchTimer
- search.oninput=contains.oninput=ending.oninput=()=>{
+ search.oninput=contains.oninput=ending.oninput=letter.oninput=()=>{
   clearTimeout(searchTimer)
-  if(search.value.trim()||!(ending.value.trim()||contains.value.trim()))return list(true)
+  if(!longest.checked&&!letter.value&&(search.value.trim()||!(ending.value.trim()||contains.value)))return list(true)
   request++
   ranking=null
   page=[]
@@ -337,7 +362,19 @@ function dictionaryManager(icon){
   rows.innerHTML='<p>Searching...</p>'
   searchTimer=setTimeout(()=>list(true),150)
  }
- filter.onchange=letter.onchange=order.onchange=lettersOnly.onchange=()=>{clearTimeout(searchTimer);list(true)}
+ let previousTopic='',previousOrder=''
+ longest.onchange=()=>{
+  if(longest.checked){
+   previousTopic=filter.value;previousOrder=order.value
+   filter.value='<>';order.value='longest'
+  }else{
+   filter.value=previousTopic;order.value=previousOrder
+   if(filter.selectedIndex<0)filter.value=''
+  }
+  filter.disabled=letter.disabled=longest.checked
+  clearTimeout(searchTimer);list(true)
+ }
+ filter.onchange=order.onchange=lettersOnly.onchange=()=>{clearTimeout(searchTimer);list(true)}
  function endRepair(saved=false){
   const [words,topic,definition]=repair.draft
   editor()
@@ -384,7 +421,8 @@ function dictionaryManager(icon){
     const added=await addWords(words,topic,f.definition.value.trim())
     if(added)remember(topic)
     if(!form.isConnected)return
-    editor();letter.value=filter.value='';search.value=words[0]||'';pages=['']
+    editor();longest.checked=letter.disabled=filter.disabled=false
+    letter.value=filter.value='';search.value=words[0]||'';pages=['']
     note('Published '+fmt(added)+'. Duplicates skipped: '+fmt(words.length-added)+'.')
    }
   })
@@ -408,7 +446,7 @@ function dictionaryManager(icon){
  button('export').onclick=()=>run(async()=>{
   const parts=[],enc=new TextEncoder()
   let chunk='',n=0
-  const done=await scanWords(letter.value?page:matching(''),wordFilters(),word=>{
+  const done=await scanWords(ranking?page:matching(''),wordFilters(),word=>{
    chunk+=word+'\n';n++
    if(chunk.length>1000000){
     parts.push(enc.encode(chunk));chunk=''
