@@ -55,6 +55,10 @@ export async function load(progress,{supplements=true}={}){
   catch(err){console.warn(topic+' dictionary unavailable:',err);return [topic,null]}
  }))
  const {base,topics,expanded}=await compressed('words')
+ const loadingMedicine=expanded?compressed('medicine').catch(err=>{
+  console.warn('Medical vocabulary unavailable:',err)
+  return null
+ }):null
  const more=expanded&&supplements?compressed('senses').catch(()=>null):null
  const geography=expanded?await compressed('geography').catch(()=>null):null
  if(geography){
@@ -79,6 +83,15 @@ export async function load(progress,{supplements=true}={}){
  glossaries=await loadingGlossaries
  for(const [topic,entries] of glossaries){
   if(entries)topics[topic]=[...new Set([...(topics[topic]||[]),...Object.keys(entries)])]
+ }
+ const medicine=await loadingMedicine
+ if(medicine){
+  // The builder excludes existing memberships, not words with other tags.
+  for(const [topic,words] of Object.entries(medicine.topics)){
+   topics[topic]=(topics[topic]||[]).concat(words)
+  }
+  sharedNames=sharedNames.concat(medicine.topics.Biology)
+  glossaries.push(['Medicine',medicine.glosses])
  }
  if(!topics.Chemistry.includes('cyclotetradecaheptaene'))topics.Chemistry.push('cyclotetradecaheptaene')
  lex.topics=topics

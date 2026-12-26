@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
+import {gunzipSync,inflateRawSync} from 'node:zlib'
 import {inflateSync} from '../inflate.js'
 import {cleanWord,stripTert} from '../word-form.js'
 import {lex,changeEntry,removeEntries,has,wordKey,dictionaryEntry} from '../dictionary.js'
@@ -65,6 +65,32 @@ test('Studio difficulties and portal titles are included in EToH Fan Creations',
  assert.match(terms['zenith mega great combination'],/Great Showcase/)
  assert.match(terms['zeta side b'],/GCoCIaND/)
  assert.ok(!Object.hasOwn(terms,'floor 159 universal error'))
+})
+
+test('medical vocabulary preserves typed forms, topics, and surgical definitions',()=>{
+ const {topics,glosses}=load('medicine')
+ const word=wordKey('HEPATICOCHOLECYSTOSTCHOLECYSTENTEROSTOMY')
+ assert.ok(!Object.hasOwn(glosses,word))
+ const part=load('senses').parts.find(p=>p.blocks.some(([lo,hi])=>lo<=word&&word<=hi))
+ const [,,start,size]=part.blocks.find(([lo,hi])=>lo<=word&&word<=hi)
+ const senses=JSON.parse(inflateRawSync(read(part.file).subarray(start,start+size)))
+ assert.match(senses[word][1],/hepatic duct/i)
+ for(const [topic,entries] of Object.entries(topics)){
+  for(let i=0;i<entries.length;i++){
+   assert.equal(wordKey(entries[i]),entries[i])
+   if(i&&entries[i-1]>=entries[i])assert.fail(topic+' not strictly sorted at '+i)
+  }
+ }
+ for(const w of [word,'hepaticocholecystostenterostomy','hepatocholangiocystoduodenostomy',
+  'laryngohypopharyngoesophagectomy','cystic fibrosis','galactorrhea','pneumonia','hemophilia']){
+  assert.ok(topics.Medicine.includes(w),w)
+ }
+ assert.ok(!topics.Medicine.includes('rhinocerotidae'))
+ for(const w of ['arachnophobia','lexidactylophobia','hemophilia','pseudoneutrophilia']){
+  assert.ok(topics['Phobias and Philias'].includes(w),w)
+ }
+ assert.ok(topics.Biology.length>190000)
+ assert.ok(topics.Anatomy.length>9000)
 })
 
 test('English compounds and apostrophe spellings are playable on an A turn',()=>{
