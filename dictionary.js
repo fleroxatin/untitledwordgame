@@ -27,7 +27,7 @@ function isBase(w){
 export const common=('apple arrow angel apron ant attic axe bear bridge boat brush bed ball book bell bird bottle bread '+
 'cloud clock candle crown cheese cat car chair cake door desk dog duck drum diamond dragon dress egg eagle elephant earth eye engine envelope fish flower fork flag fire foot farm fruit glass guitar gift gold grape glove gate house heart hill hammer hat horse hand honey ice island iron igloo insect ink jam jacket jet jelly jar juice kite knife key king kettle lemon light leaf lake ladder lamp letter moon mouse money mirror mountain milk mask mushroom nose night nail nest needle net notebook orange ocean onion owl octopus oven pencil piano pizza paper pear planet pearl plate queen quilt quail question rabbit ring robot rocket rain rose river rainbow snake sun star stone snow shoe spoon ship sock tree train turtle tiger table tooth tomato truck umbrella uniform unicorn violin vase volcano village wind water whale window wheel watch xylophone yacht yarn zebra zoo zipper').split(' ')
 async function compressed(name,plain=false){
- const version=name==='english'||name==='glosses'?'?v=english-forms':''
+ const version=['words','chem10','english','senses','glosses'].includes(name)?'?v=chem-forms':''
  const res=await fetch(name+'.gz'+version)
  if(!res.ok)throw Error(name+' unavailable')
  const b=new Uint8Array(await res.arrayBuffer())

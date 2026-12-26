@@ -6,7 +6,7 @@ import {missions} from './game.js'
 import {geographyCount,packCount,installBiology,packWords} from './biology.js'
 import {announcementEditor} from './announcements.js'
 import {profileKey} from './account.js'
-import {unlocked,unlock,lock,addWords,saveEntry,importWords,pendingWords,refreshWords,wordVersion,packChanged,missingBatches,tagBatches} from './admin.js'
+import {unlocked,unlock,lock,addWords,saveEntry,importKey,importWords,pendingWords,refreshWords,wordVersion,packChanged,missingBatches,tagBatches} from './admin.js'
 
 const $=sel=>document.querySelector('#admin '+sel)
 const tool=(key,icon,title)=>'<button type="button" class="plain" data-tool="'+key+'" title="'+esc(title)+'" aria-label="'+esc(title)+'">'+icon+'</button>'
@@ -379,7 +379,7 @@ function dictionaryManager(icon){
     await saveEntry(entry,topics,definitions)
     if(form.isConnected){editor(dictionaryEntry(entry.word));note('Saved '+entry.word+'.')}
    }else{
-    const words=f.words.value.split(/\r?\n/).map(wordKey).filter(Boolean)
+    const words=f.words.value.split(/\r?\n/).map(importKey).filter(Boolean)
     if(words.length&&!topic&&!confirm('Publish '+fmt(words.length)+' '+(words.length===1?'word':'words')+' without a topic?'))return
     const added=await addWords(words,topic,f.definition.value.trim())
     if(added)remember(topic)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {inflateSync} from '../inflate.js'
-import {cleanWord} from '../word-form.js'
+import {cleanWord,stripTert} from '../word-form.js'
 import {lex,changeEntry,removeEntries,has,wordKey,dictionaryEntry} from '../dictionary.js'
 import {Match,defaults} from '../game.js'
 
@@ -17,6 +17,18 @@ test('only a leading symbol protects the entire spelling',()=>{
   ['and/or','and or'],['can\u2019t','cant'],['week...end!','week end'],
   ["'em","'em"],['$100-a-plate dinner','$100-a-plate dinner'],['.38-caliber','.38-caliber']
  ])assert.equal(cleanWord(word),expected)
+})
+
+test('tert modifiers are removed from dictionary spellings, not from unrelated substrings',()=>{
+ for(const word of ['tert butyl','tert-butyl','tertbutyl'])assert.equal(stripTert(word),'butyl')
+ assert.equal(stripTert('ditertbutylphenyltertbutoxy'),'dibutylphenylbutoxy')
+ assert.equal(stripTert('methyl tert butyl ether'),'methyl butyl ether')
+ assert.equal(stripTert('tertbutoxide'),'butoxide')
+ assert.equal(stripTert('tertamyl'),'amyl')
+ for(const w of ['tertiary','aftertaste','arndt eistert synthesis','deuteratedwatertetradeuterio'])assert.equal(stripTert(w),w)
+ for(const list of [load('words').topics.Chemistry,load('chem10').tags,load('english')]){
+  for(const w of list)if(w.includes('tert'))assert.equal(stripTert(w),w)
+ }
 })
 
 test('all built-in topic words keep punctuation only on symbol-leading entries',()=>{
