@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {rankLetter,scanWords,parseLetters,containsKey,combinedLeaders} from '../letter-rank.js'
+import {rankLetter,scanWords,parseLetters,containsKey,combinedLeaders,needsPhrase} from '../letter-rank.js'
 import {wordInfo} from '../word-info.js'
 import {wordKey} from '../dictionary.js'
 
@@ -44,6 +44,30 @@ test('Words count matches exactly and blank permits all entries',async()=>{
   await scanWords(words,{wordsCount},w=>found.push(w),()=>true)
   assert.deepEqual(found,expected)
  }
+})
+test('Letter count ignores nonletters and uses strict bounds',async()=>{
+ const words=['42','a1','cat','cafe','ab cd','caf\u00e9',"'twas",'piano','a new day']
+ for(const [letterCount,letterMode,expected] of [
+  [4,'exact',words.slice(3,7)],[4,'over',words.slice(7)],[4,'under',words.slice(0,3)],
+  [0,'exact',['42']],[0,'over',words.slice(1)],[0,'under',[]],[null,'over',words]
+ ]){
+  const found=[]
+  await scanWords(words,{letterCount,letterMode},w=>found.push(w),()=>true)
+  assert.deepEqual(found,expected)
+ }
+})
+test('Words and letter comparisons filter independently before ranking',async()=>{
+ const words=['a','new','two words','a b c','one two three','four five six seven']
+ const filters={wordsCount:2,wordsMode:'over',letterCount:11,letterMode:'under'}
+ const ranked=await rankLetter(words,'',40,empty(),()=>true,filters)
+ assert.deepEqual(names(ranked.longest),['a b c'])
+ const single={wordsCount:2,wordsMode:'under',letterCount:1,letterMode:'over',lettersOnly:true}
+ const result=await rankLetter(words,'e',40,empty(),()=>true,single)
+ assert.deepEqual(names(result.longest),['new'])
+ assert.ok(!needsPhrase(single))
+ assert.ok(needsPhrase({wordsCount:1,wordsMode:'over'}))
+ assert.ok(!needsPhrase({wordsCount:0,wordsMode:'over'}))
+ assert.ok(needsPhrase({wordsCount:2,wordsMode:'exact'}))
 })
 test('Words count applies before page limits, letter frequency and length sorting',async()=>{
  const words=['see','sea breeze','a sea breeze','sea green','evergreen','deep sea']

@@ -30,21 +30,37 @@ export function containsKey(raw,normalize){
  if(!raw.trim())return ' '
  return (/^\s/.test(raw)?' ':'')+normalize(raw)+(/\s$/.test(raw)?' ':'')
 }
-function matches(word,{suffix,contains,lettersOnly,wordsCount}){
+function compareCount(actual,target,mode){
+ return mode==='over'?actual>target:mode==='under'?actual<target:actual===target
+}
+export function needsPhrase({wordsCount,wordsMode}){
+ return !!wordsCount&&wordsMode!=='under'&&!compareCount(1,wordsCount,wordsMode)
+}
+function matches(word,{suffix,contains,lettersOnly,wordsCount,wordsMode,letterCount,letterMode}){
  if(suffix&&!word.endsWith(suffix))return false
  if(contains&&!word.includes(contains))return false
  if(lettersOnly&&!/^[a-zA-Z]+$/.test(word))return false
- if(!wordsCount)return true
- // Dictionary keys have normalized spaces. Avoid splitting millions of entries.
- let count=1
- for(let i=word.indexOf(' ');i!==-1;i=word.indexOf(' ',i+1)){
-  if(++count>wordsCount)return false
+ // Stop counting as soon as the comparison is decided, without allocating
+ // arrays for millions of normalized dictionary keys.
+ if(wordsCount){
+  let count=1
+  for(let i=word.indexOf(' ');i!==-1&&count<=wordsCount;i=word.indexOf(' ',i+1))count++
+  if(!compareCount(count,wordsCount,wordsMode))return false
  }
- return count===wordsCount
+ if(letterCount==null)return true
+ if(lettersOnly)return compareCount(word.length,letterCount,letterMode)
+ if(word.length<letterCount)return letterMode==='under'
+ let letters=0
+ for(const ch of word){
+  if(/\p{L}/u.test(ch)&&++letters>letterCount)return letterMode==='over'
+ }
+ return compareCount(letters,letterCount,letterMode)
 }
 
 // Yield even for rare substrings and endings that require scanning entire packs.
 export async function scanWords(words,filters,visit,progress){
+ if(filters.wordsMode==='under'&&filters.wordsCount===1)return true
+ if(filters.letterMode==='under'&&filters.letterCount===0)return true
  let scanned=0,frame=performance.now()
  for(const word of words){
   if(matches(word,filters)&&visit(word)===false)break

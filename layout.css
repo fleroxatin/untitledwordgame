@@ -276,10 +276,15 @@ dialog:has(#dictionaryManager){width:min(970px,96%);padding:18px}
 .catalogHead strong,.editorHead strong{font-size:18px}
 #admin .catalogHead [data-tool=refresh]{margin-left:auto}
 #admin .catalogHead [data-tool=export]{margin-left:0}
-.catalogFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:7px}
+.catalogFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) repeat(2,minmax(125px,1.2fr));gap:7px}
 #admin .catalogFilters label{display:flex;flex-direction:column;gap:4px;font-size:15px}
 .catalogFilters :is(input:not([type=checkbox]),select){min-width:0;width:100%}
-#admin .catalogFilters .lettersOnly{align-self:end;height:38px;flex-direction:row;align-items:center;gap:6px;cursor:pointer}
+.countFilter{min-width:0;display:grid;grid-row:span 2;grid-template-rows:subgrid}
+.countMode{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#admin .catalogFilters .lettersOnly,#admin .countMode label{flex-direction:row;align-items:center;gap:4px;cursor:pointer;min-height:23px}
+#admin .catalogFilters .lettersOnly{grid-column:1/3}
+#admin .countMode label{font-size:14px}
+.catalogFilters input[type=checkbox]{margin:0}
 #topicFilter option{font-style:normal}
 #topicFilter option:nth-child(-n+2),#topicFilter:has(option:nth-child(-n+2):checked){font-style:italic}
 .catalogFilters [aria-invalid=true]{border-color:#bc3030}
