@@ -116,6 +116,12 @@ function rowFor(word,topic,definition){
  const tag=norm(topic)
  return [word,['','custom','extra words'].includes(tag)?'':tag==='plants'?'Biology':topic.trim(),definition]
 }
+// An explicit empty tag list means "No topic"; a blank text field may
+// have been accidental and remains eligible for batch repair.
+function submission(word,topic,definition,untagged){
+ const row=rowFor(word,topic,definition)
+ return untagged?[word,[],definition?[definition]:[]]:row
+}
 function checkedRow(row){
  const [word,tags,defs]=row
  if(typeof word!=='string'||!word||word.length>1500||word!==word.trim()||/[\u0000-\u001f]/.test(word))throw Error('Invalid dictionary word.')
@@ -136,7 +142,7 @@ function merge(rows,batch=0){
   }
   // Only originally untagged submissions belong here, never the untagged English dictionary.
   if(topics===undefined||topics.length)missingTopic.delete(word)
-  else if(batch&&(!hasStandard(word)||pendingLegacy.has(word)))missingTopic.set(word,batch)
+  else if(batch&&!Array.isArray(topics)&&(!hasStandard(word)||pendingLegacy.has(word)))missingTopic.set(word,batch)
   pendingLegacy.delete(word)
   changed.add(word)
   if(topics===undefined)deletions.push(word)
@@ -255,24 +261,24 @@ export async function saveEntry(original,topics,definitions){
  })
 }
 export const importKey=raw=>stripTert(wordKey(raw))
-export async function addWords(words,topic,definition){
+export async function addWords(words,topic,definition,untagged=false){
  if(!unlocked())throw Error('Admin access required.')
  if(!loaded)throw Error('Dictionary is still loading.')
  if(!words.length)throw Error('Enter at least one word.')
  return updateWords(async()=>{
-  const rows=[...new Set(words)].filter(word=>!inMain(word)).map(word=>rowFor(word,topic,definition))
+  const rows=[...new Set(words)].filter(word=>!inMain(word)).map(word=>submission(word,topic,definition,untagged))
   if(rows.length)await publish(rows)
   return rows.length
  })
 }
-export async function importWords(file,topic,progress){
+export async function importWords(file,topic,progress,untagged=false){
  if(!unlocked())throw Error('Admin access required.')
  if(!loaded)throw Error('Dictionary is still loading.')
  if(!/\.uwgdxe$/i.test(file.name))throw Error('Choose a .uwgdxe file.')
  return updateWords(async()=>{
   const seen=new Set()
   let added=0,duplicates=0,invalid=0,firstInvalid=0,line=0,tail=''
-  function* rows(){for(const w of seen)yield rowFor(w,topic,'')}
+  function* rows(){for(const w of seen)yield submission(w,topic,'',untagged)}
   const reader=file.stream().pipeThrough(new TextDecoderStream('utf-8',{fatal:true})).getReader()
   try{
    while(true){

@@ -78,13 +78,25 @@ function dictionaryManager(icon){
   '<label id="batchRow" hidden>Untagged submissions<select id="batchChoice"></select></label>'+
   '<label><span id="wordLabel">Words (one per line)</span><textarea name="words" rows="4" required spellcheck="false"></textarea></label>'+
   '<div class="wordInfo"></div>'+
-  '<label><span id="topicLabel">Topic</span><input name="topic" list="wordTopics" placeholder="Optional" autocomplete="off"><datalist id="wordTopics"></datalist></label>'+
+  '<div class="addTopic"><label><span id="topicLabel">Topic</span><input name="topic" list="wordTopics" placeholder="Optional" autocomplete="off"><datalist id="wordTopics"></datalist></label>'+
+  '<label id="noTopicRow"><input id="noTopic" type="checkbox">No topic</label></div>'+
   '<label><span id="definitionLabel">Definition</span><textarea name="definition" rows="4" placeholder="Optional"></textarea></label>'+
   '<div class="adminNav"><button class="green" type="submit"></button>'+action('cancel','Cancel')+tool('delete',icon('Trash2'),'Delete word')+'</div>'+
   '<div id="wordImport" class="adminNav"><button type="button" id="importWords">'+icon('Upload')+'Import .uwgdxe</button><input hidden type="file" id="wordFile" accept=".uwgdxe">'+
   '<a href="example.uwgdxe" download>Template</a>'+action('fixTopics','Fix missing topics')+'</div></form></section>'
  const form=$('#wordEditor'),f=form.elements,filter=$('#topicFilter'),search=$('#wordSearch'),rows=$('#dictionaryRows')
  const submit=form.querySelector('[type=submit]'),file=$('#wordFile')
+ const noTopic=$('#noTopic'),noTopicRow=$('#noTopicRow')
+ let topicDraft=''
+ function setNoTopic(checked){
+  if(checked&&!f.topic.disabled){
+   topicDraft=f.topic.value
+   f.topic.value=''
+  }else if(!checked&&f.topic.disabled)f.topic.value=topicDraft
+  f.topic.disabled=noTopic.checked=checked
+  f.topic.placeholder=checked?'No topic':'Optional'
+ }
+ noTopic.onchange=()=>setNoTopic(noTopic.checked)
  const button=k=>$('[data-tool="'+k+'"]')
  const letter=$('#rankLetter'),order=$('#rankOrder'),ending=$('#wordEnd'),contains=$('#wordContains')
  const lettersOnly=$('#lettersOnly'),wordsCount=$('#wordsCount')
@@ -119,6 +131,8 @@ function dictionaryManager(icon){
  }
  function editor(entry=null){
   repair=null
+  setNoTopic(false)
+  noTopicRow.hidden=!!entry
   $('#batchRow').hidden=true
   f.definition.closest('label').hidden=false
   f.topic.required=false
@@ -158,7 +172,10 @@ function dictionaryManager(icon){
  button('fixTopics').onclick=()=>{
   const batches=missingBatches()
   if(!batches.size){options();note('No missing topics.');return}
-  repair={batches,draft:[f.words.value,f.topic.value,f.definition.value]}
+  const untagged=noTopic.checked
+  setNoTopic(false)
+  noTopicRow.hidden=true
+  repair={batches,untagged,draft:[f.words.value,f.topic.value,f.definition.value]}
   batchChoice.replaceChildren()
   for(const [id,words] of [...batches].reverse()){
    const first=words[0].length>28?words[0].slice(0,28)+'...':words[0]
@@ -380,10 +397,11 @@ function dictionaryManager(icon){
   list(true)
  }
  function endRepair(saved=false){
-  const [words,topic,definition]=repair.draft
+  const {draft:[words,topic,definition],untagged}=repair
   editor()
   f.words.value=words;f.definition.value=definition
   if(!saved)f.topic.value=topic
+  setNoTopic(untagged)
  }
  button('new').onclick=button('cancel').onclick=()=>{if(repair)endRepair();else editor();note('');f.words.focus()}
  button('refresh').onclick=()=>run(async()=>{await refreshWords();note('Dictionary up to date.')})
@@ -398,7 +416,8 @@ function dictionaryManager(icon){
  form.onsubmit=e=>{
   e.preventDefault()
   const entry=selected
-  const topic=topicName(f.topic.value)
+  const untagged=noTopic.checked
+  const topic=untagged?'':topicName(f.topic.value)
   if(repair){
    if(!topic)return note('Choose a topic.')
    const count=preview(),batches=scope()
@@ -421,9 +440,9 @@ function dictionaryManager(icon){
     if(form.isConnected){editor(dictionaryEntry(entry.word));note('Saved '+entry.word+'.')}
    }else{
     const words=f.words.value.split(/\r?\n/).map(importKey).filter(Boolean)
-    if(words.length&&!topic&&!confirm('Publish '+fmt(words.length)+' '+(words.length===1?'word':'words')+' without a topic?'))return
-    const added=await addWords(words,topic,f.definition.value.trim())
-    if(added)remember(topic)
+    if(words.length&&!topic&&!untagged&&!confirm('Publish '+fmt(words.length)+' '+(words.length===1?'word':'words')+' without a topic?'))return
+    const added=await addWords(words,topic,f.definition.value.trim(),untagged)
+    if(added&&!untagged)remember(topic)
     if(!form.isConnected)return
     editor()
     preferredOrder=letter.value=filter.value=wordsCount.value='';search.value=words[0]||'';pages=['']
@@ -436,13 +455,15 @@ function dictionaryManager(icon){
   const input=file.files[0]
   file.value=''
   if(!input)return
-  const topic=topicName(f.topic.value)||(/^biology\.uwgdxe$/i.test(input.name)?'Biology':'')
+  const untagged=noTopic.checked
+  const topic=untagged?'':topicName(f.topic.value)||(/^biology\.uwgdxe$/i.test(input.name)?'Biology':'')
   if(!confirm('Publish '+input.name+(topic?' with topic '+topic:' without a topic')+' for everyone?'+(input.size>20000000?' This large import will increase loading time for every player.':'')))return
   run(async()=>{
-   const result=await importWords(input,topic,n=>{if(form.isConnected)note('Publishing '+fmt(n)+' words...')})
-   if(result.added)remember(topic)
+   const result=await importWords(input,topic,n=>{if(form.isConnected)note('Publishing '+fmt(n)+' words...')},untagged)
+   if(result.added&&!untagged)remember(topic)
    if(!form.isConnected)return
-   f.topic.value=remembered
+   if(untagged)setNoTopic(false)
+   else f.topic.value=remembered
    const {added,duplicates,invalid,firstInvalid}=result
    note('Published '+fmt(added)+'. Duplicates: '+fmt(duplicates)+'. Invalid: '+fmt(invalid)+'.'+(invalid?' First invalid line: '+firstInvalid+'.':''))
   })

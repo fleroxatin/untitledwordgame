@@ -305,6 +305,10 @@ dialog:has(#dictionaryManager){width:min(970px,96%);padding:18px}
 .catalogPages [data-tool=prev] svg{transform:rotate(180deg)}
 #dictionaryManager #wordEditor{margin:0;min-width:0;padding:10px 0 0 20px;align-content:start;grid-template-columns:minmax(0,1fr);border:0;border-left:1px solid var(--line)}
 .editorHead{min-height:36px}
+#wordEditor .addTopic{display:flex;gap:12px;align-items:end}
+#wordEditor .addTopic label:first-child{flex:1}
+#wordEditor #noTopicRow{height:38px;flex-direction:row;align-items:center;gap:5px;cursor:pointer}
+#wordEditor [name=topic]:disabled{background:#f3f5f7;color:var(--muted)}
 #wordEditor textarea{min-height:60px;overflow-wrap:anywhere}
 #wordEditor textarea[readonly]{background:#f3f5f7}
 #wordEditor [data-tool=delete]{margin-left:auto;color:#b83232}
