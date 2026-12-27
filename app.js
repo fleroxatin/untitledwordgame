@@ -268,7 +268,7 @@ const modeSamples={
 }
 function settings(){
  if(s&&(!own()||s.phase!=='waiting'))return
- const v=s?.cfg||defaults
+ const v=s?.cfg||{...defaults,title:me.name+"'s Room"}
  const rules=admin.unlocked()?[...missionRules,['allowCopyPaste','Allow copy/paste']]:missionRules
  popup(s?'Room settings':'Create room','<form id="config">'+
  '<label class="modeRow">Room name<input name="title" maxlength="42" required value="'+esc(v.title)+'"></label>'+
@@ -292,10 +292,7 @@ function settings(){
   $('#modeSample').textContent=rule+'\n'+sample.replaceAll('->','\u2192')
   f.time.style.color=tints[f.time.value]||''
  }
- f.mode.onchange=()=>{
-  if(order.some(m=>modes[m]===f.title.value))f.title.value=modes[f.mode.value]
-  adjust()
- }
+ f.mode.onchange=adjust
  f.time.onchange=adjust
  f.quiz.onchange=adjust
  f.singleOnly.onchange=adjust
@@ -313,7 +310,7 @@ function settings(){
   for(let k of ['capacity','rounds','time'])cfg[k]=Number(cfg[k])
   if(s&&cfg.capacity<s.players.length){$('#warning').textContent='Not enough slots for current players.';return}
   if(cfg.long&&['panel_flip','five_letter_relay'].includes(cfg.mode)){$('#warning').textContent='Five-letter modes require short words.';return}
-  cfg.title=cfg.title.trim()||modes[cfg.mode]
+  cfg.title=cfg.title.trim()||v.title
   secret=cfg.lock;delete cfg.lock
   modal.close()
   if(s){s.cfg=cfg;game.emit('settings')}else host(cfg)
