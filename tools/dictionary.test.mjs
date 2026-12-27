@@ -114,7 +114,7 @@ test('English compounds and apostrophe spellings are playable on an A turn',()=>
  }finally{removeEntries(examples)}
 })
 
-test('English proverbs and idioms work in All words without opening Word Chain to phrases',()=>{
+test('All words requires opting into phrases and Word Chain stays single-word',()=>{
  const english=load('english')
  const examples=["what you don't know can't hurt you",'if the cap fits you wear it',
   'a child may have too much of its mothers blessing','a camel is a horse designed by committee',
@@ -125,10 +125,34 @@ test('English proverbs and idioms work in All words without opening Word Chain t
   for(const w of examples){
    assert.ok(english.includes(w),w)
    changeEntry(w,[],[])
-   assert.equal(valid(w,{cfg:{...defaults,mode:'all_words'}},{},new Set()),true)
-   assert.equal(valid(w,{cfg:defaults,req:w[0]},{},new Set()),false)
+   const cfg={...defaults,mode:'all_words'}
+   assert.equal(valid(w,{cfg},{},new Set()),false)
+   cfg.singleOnly=false
+   assert.equal(valid(w,{cfg},{},new Set()),true)
+   assert.equal(valid(w,{cfg:{...cfg,mode:'normal'},req:w[0]},{},new Set()),false)
   }
  }finally{removeEntries(examples)}
+})
+
+test('Word Battle applies the room rule to submissions, bot picks and hints',()=>{
+ const topic='Test',words=['ice cream','ice']
+ for(const w of words)changeEntry(w,[topic],[])
+ try{
+  const player={id:1,points:0,done:0},bot={id:2,bot:6}
+  const match=new Match({...defaults,mode:'word_battle'},[player,bot],()=>{})
+  Object.assign(match.s,{phase:'play',topic,turn:1,deadline:1000,turnLen:1,turnRemaining:1,end:1000,chain:0,history:[]})
+  match.used=new Set()
+  assert.equal(match.submit(1,'ice-cream',100),false)
+  assert.equal(match.submit(1,'  ice   cream ',110),false)
+  assert.equal(match.submit(1,'  ice   ',120),true)
+  assert.equal(match.s.last.w,'ice')
+  assert.equal(match.pick(bot),null)
+  assert.equal(match.pick(player,true),null)
+  match.s.cfg.singleOnly=false
+  assert.equal(match.pick(bot),'ice cream')
+  assert.equal(match.pick(player,true),'ice cream')
+  assert.equal(valid('ice cream',{...match.s,topic:'Other'},player,match.used),false)
+ }finally{removeEntries(words)}
 })
 
 test('large deletions compact all game indexes and still allow a later restore',()=>{

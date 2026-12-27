@@ -1,6 +1,6 @@
 import {has,wordKey,expandWord} from './dictionary.js'
 import {meaning} from './meanings.js?v=english-senses'
-import {modes,order,missionRules} from './game.js'
+import {modes,order,missionRules} from './game.js?v=single-words'
 import {rooms} from './network.js'
 import {esc} from './effects.js'
 import {unlocked} from './admin.js'

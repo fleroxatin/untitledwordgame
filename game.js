@@ -5,8 +5,8 @@ export const modes={normal:'Word Chain',word_battle:'Word Battle',all_words:'All
 export const order=[...Object.keys(modes).slice(1),'369']
 export const levels=['New','Beginner','Average','Pro','Ultra','Aleph','Transcendent','Spectator']
 export const times=[1,2,3,5,10,15,30,45,60,90,120,150,180,240,300]
-export const defaults={title:'Word Chain',capacity:10,rounds:5,time:60,mode:'normal',mission:true,double:false,multi:false,fixed:false,short:false,long:false,allowCopyPaste:false,topics:[],quiz:'elements'}
-export const missionRules=[['mission','Mission'],['double','Golden mission'],['multi','Multi-mission'],['fixed','Fixed mission'],['short','No long words'],['long','No short words']]
+export const defaults={title:'Word Chain',capacity:10,rounds:5,time:60,mode:'normal',mission:true,double:false,multi:false,fixed:false,short:false,long:false,singleOnly:true,allowCopyPaste:false,topics:[],quiz:'elements'}
+export const missionRules=[['mission','Mission'],['double','Golden mission'],['multi','Multi-mission'],['fixed','Fixed mission'],['short','No long words'],['long','No short words'],['singleOnly','Single words only']]
 export const missions=m=>Array.isArray(m)?m:m?[m]:[]
 export const boards=['word_mix','drawing_quiz','calculation_crossword','word_rain','panel_flip']
 export const personal=['calculation_relay','chain_battle','word_rain']
@@ -55,9 +55,9 @@ const mixFits=(w,letters)=>{
  return true
 }
 export function valid(w,s,p,used){
- const {mode:m,short,long}=s.cfg,r=m==='chain_battle'?p.req:s.req
+ const {mode:m,short,long,singleOnly}=s.cfg,r=m==='chain_battle'?p.req:s.req
  const free=m==='all_words'||m==='word_battle'
- if(!w||!has(w)||used.has(w)||(!free&&!/^'?[a-z0-9]+$/.test(w)))return false
+ if(!w||(singleOnly&&w.includes(' '))||used.has(w)||!has(w)||(!free&&!/^'?[a-z0-9]+$/.test(w)))return false
  const length=w.replace(/[^a-z0-9]/g,'').length
  if(!length||(long&&length<10)||(short&&length>9))return false
  if(m==='word_battle')return topicsFor(w).includes(s.topic)

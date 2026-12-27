@@ -1,7 +1,7 @@
 import icons from './icons.js'
 import * as replay from './replay.js'
 import {audioRate} from './audio.js'
-import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=phrases'
+import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=single-words'
 import {historyContents} from './meanings.js?v=english-senses'
 import {ranking,syncRank,developerRank} from './ranking.js?v=profile-rank'
 import * as admin from './admin.js'
@@ -10,7 +10,7 @@ import {panel,renderRoom,offlineStorage} from './admin-panel.js?v=count-ranges'
 import * as announcements from './announcements.js'
 import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js?v=initial'
 import {lex,load,norm,wordKey,range,random,wordCount,expandWord} from './dictionary.js'
-import {Match,valid,modes,order,levels,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js'
+import {Match,valid,modes,order,levels,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js?v=single-words'
 import {net,selfID as id,people,rooms} from './network.js'
 import {reset,frame,reveal,fail,esc} from './effects.js'
 import {cue,isMuted,toggle,syncMusic,stopAll,introDurations} from './audio.js'
@@ -248,7 +248,7 @@ const modeSamples={
  word_overlap:['Three shared letters','propane -> anemone -> onerous'],
  reverse_overlap:['Three shared letters in reverse','onerous -> anemone -> propane'],
  word_battle:['One selected topic per round','<Chemistry>: oxygen, phenol'],
- all_words:['Any word, any order','paper -> cloud -> ice cream'],
+ all_words:['Any word, any order','paper -> cloud -> ice'],
  first_letter:['Same first letter','P: plant, pear, puzzle'],
  last_letter:['Same last letter','T: boat, light, mint'],
  typing_battle:['Typing speed in WPM','planet -> planet'],
@@ -287,7 +287,8 @@ function settings(){
   $('#topics').hidden=f.mode.value!=='word_battle'
   $('#quiz').hidden=f.mode.value!=='speed_quiz'
   const [rule,example]=modeSamples[f.mode.value]
-  const sample=f.mode.value==='speed_quiz'?{elements:example,roman:'XIV -> 14',squares:'8\u00b2 -> 64'}[f.quiz.value]:example
+  const sample=f.mode.value==='speed_quiz'?{elements:example,roman:'XIV -> 14',squares:'8\u00b2 -> 64'}[f.quiz.value]:
+   f.mode.value==='all_words'&&!f.singleOnly.checked?'paper -> cloud -> ice cream':example
   $('#modeSample').textContent=rule+'\n'+sample.replaceAll('->','\u2192')
   f.time.style.color=tints[f.time.value]||''
  }
@@ -297,6 +298,7 @@ function settings(){
  }
  f.time.onchange=adjust
  f.quiz.onchange=adjust
+ f.singleOnly.onchange=adjust
  f.short.onchange=()=>{if(f.short.checked)f.long.checked=false}
  f.long.onchange=()=>{if(f.long.checked)f.short.checked=false}
  const modifiers=[f.double,f.multi,f.fixed]
@@ -758,7 +760,7 @@ function broadcast(e){
   if(p.bot!=null||p.id===id)continue
   net.send(p.id,{type:'state',s,answer:p.id===s.artist?answer:'',time:Date.now(),e})
  }
- net.listing={playing:s.phase!=='waiting',mission:s.cfg.mission,double:s.cfg.double,multi:s.cfg.multi,fixed:s.cfg.fixed,short:s.cfg.short,long:s.cfg.long,bots:s.players.some(p=>p.bot!=null&&!p.spec),num:s.num,name:s.cfg.title,mode:s.cfg.mode,count:s.players.length,capacity:s.cfg.capacity,time:s.cfg.time,rounds:s.cfg.rounds,locked:!!secret}
+ net.listing={playing:s.phase!=='waiting',mission:s.cfg.mission,double:s.cfg.double,multi:s.cfg.multi,fixed:s.cfg.fixed,short:s.cfg.short,long:s.cfg.long,singleOnly:s.cfg.singleOnly,bots:s.players.some(p=>p.bot!=null&&!p.spec),num:s.num,name:s.cfg.title,mode:s.cfg.mode,count:s.players.length,capacity:s.cfg.capacity,time:s.cfg.time,rounds:s.cfg.rounds,locked:!!secret}
  if(s.phase==='waiting'||e.type==='GameStart')net.announce()
  update(e)
 }
