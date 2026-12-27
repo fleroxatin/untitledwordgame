@@ -30,9 +30,17 @@ export function containsKey(raw,normalize){
  if(!raw.trim())return ' '
  return (/^\s/.test(raw)?' ':'')+normalize(raw)+(/\s$/.test(raw)?' ':'')
 }
-function matches(word,{suffix,contains,lettersOnly,longestWord}){
- return (!suffix||word.endsWith(suffix))&&(!contains||word.includes(contains))&&
-  (!lettersOnly||/^[a-zA-Z]+$/.test(word))&&(!longestWord||!word.includes(' '))
+function matches(word,{suffix,contains,lettersOnly,wordsCount}){
+ if(suffix&&!word.endsWith(suffix))return false
+ if(contains&&!word.includes(contains))return false
+ if(lettersOnly&&!/^[a-zA-Z]+$/.test(word))return false
+ if(!wordsCount)return true
+ // Dictionary keys have normalized spaces. Avoid splitting millions of entries.
+ let count=1
+ for(let i=word.indexOf(' ');i!==-1;i=word.indexOf(' ',i+1)){
+  if(++count>wordsCount)return false
+ }
+ return count===wordsCount
 }
 
 // Yield even for rare substrings and endings that require scanning entire packs.
@@ -61,7 +69,7 @@ export async function rankLetter(words,letter,limit,previous,progress,filters={}
  let total=0
  const done=await scanWords(words,filters,word=>{
   let count=0
-  if(byLength)count=filters.longestWord?word.replace(/\P{L}/gu,'').length:word.length
+  if(byLength)count=word.length
   else if(letters.length===1){
    for(let i=word.indexOf(letters[0]);i!==-1;i=word.indexOf(letters[0],i+1))count++
   }else{

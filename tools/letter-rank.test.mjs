@@ -37,11 +37,23 @@ test('Contains preserves spaces alone and either side of a word',async()=>{
   assert.deepEqual(results,expected)
  }
 })
-test('longest word orders by letters, omitting phrases and keeping ties alphabetical',async()=>{
- const result=await rankLetter(['cabin','longer phrase','cafe','z123456','admit'],'',40,empty(),()=>true,{longestWord:true})
- assert.deepEqual(names(result.longest),['admit','cabin','cafe','z123456'])
- assert.deepEqual(result.longest.map(r=>r.count),[5,5,4,1])
- assert.deepEqual(names(result.shortest),['z123456','cafe','admit','cabin'])
+test('Words count matches exactly and blank permits all entries',async()=>{
+ const words=['cabin','longer phrase','a word','a long phrase','z123456','admit']
+ for(const [wordsCount,expected] of [[0,words],[1,['cabin','z123456','admit']],[2,['longer phrase','a word']],[3,['a long phrase']],[4,[]]]){
+  const found=[]
+  await scanWords(words,{wordsCount},w=>found.push(w),()=>true)
+  assert.deepEqual(found,expected)
+ }
+})
+test('Words count applies before page limits, letter frequency and length sorting',async()=>{
+ const words=['see','sea breeze','a sea breeze','sea green','evergreen','deep sea']
+ const byLength=await rankLetter(words,'',2,empty(),()=>true,{wordsCount:2,contains:'sea'})
+ assert.equal(byLength.total,3)
+ assert.deepEqual(names(byLength.longest),['sea breeze','sea green'])
+ assert.deepEqual(names(byLength.shortest),['deep sea','sea green'])
+ const ranked=await rankLetter(words,'e',40,empty(),()=>true,{wordsCount:2,suffix:'n'})
+ assert.deepEqual(names(ranked.longest),['sea green'])
+ assert.equal(ranked.longest[0].count,3)
 })
 test('Length works without Most of and pages both directions independently',async()=>{
  const words=['abacus','tea','coffee','a','bee','two words']

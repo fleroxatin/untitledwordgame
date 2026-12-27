@@ -60,11 +60,12 @@ function* words(blocks,prefix,after){
   }
  }
 }
-export function* packWords(topic,prefix,after){
+export function* packWords(topic,prefix,after,phrasesOnly=false){
  const sources=[]
  if(!topic||topic==='Biology')sources.push(words(blocks,prefix,after))
  if(!topic||topic==='Geography')sources.push(words(places,prefix,after))
- if(!topic||topic==='Chemistry')sources.push(chemistryWords(prefix,after))
+ // The compressed Chemistry list contains only single words.
+ if(!phrasesOnly&&(!topic||topic==='Chemistry'))sources.push(chemistryWords(prefix,after))
  if(sources.length===1){yield* sources[0];return}
  const next=sources.map(s=>s.next().value)
  while(true){

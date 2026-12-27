@@ -1,5 +1,5 @@
 import {chemistryCount} from './chemistry.js'
-import {rankLetter,leaders,scanWords,parseLetters,containsKey} from './letter-rank.js?v=length'
+import {rankLetter,leaders,scanWords,parseLetters,containsKey} from './letter-rank.js?v=word-count'
 import {showWordInfo,wordInfo} from './word-info.js'
 import {lex,norm,wordKey,hasStandard,packOnly,visiblePackWord,dictionaryEntry,wordCount,expandWord} from './dictionary.js'
 import {esc} from './effects.js'
@@ -67,11 +67,11 @@ function dictionaryManager(icon){
   '<div class="catalogFilters"><label>Starts with<input id="wordSearch" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
   '<label>Contains<input id="wordContains" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
   '<label>Ends with<input id="wordEnd" type="search" maxlength="1500" spellcheck="false" autocomplete="off"></label>'+
-  '<label>Topic<select id="topicFilter" aria-label="Filter by topic"></select></label></div>'+
-  '<div class="letterFilters"><label>Most of<input type="search" id="rankLetter" aria-label="Most occurrences of letters" list="letterList" maxlength="100" autocomplete="off" spellcheck="false" placeholder="A, E, I"><datalist id="letterList"></datalist></label>'+
+  '<label>Topic<select id="topicFilter" aria-label="Filter by topic"></select></label>'+
+  '<label>Most of<input type="search" id="rankLetter" aria-label="Most occurrences of letters" list="letterList" maxlength="100" autocomplete="off" spellcheck="false" placeholder="A, E, I"><datalist id="letterList"></datalist></label>'+
   '<label>Length<select id="rankOrder"><option value="">Default</option><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label>'+
+  '<label>Words count<input id="wordsCount" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" placeholder="Any"></label>'+
   '<label class="lettersOnly"><input id="lettersOnly" type="checkbox">A&ndash;Z only</label></div>'+
-  '<label class="longestRow"><input id="longestWord" type="checkbox"><span>Longest topicless word</span></label>'+
   '<div id="dictionaryRows" aria-label="Dictionary entries"></div>'+
   '<div class="catalogPages">'+tool('prev',icon('ChevronRight'),'Previous page')+'<span id="pageNumber"></span>'+tool('next',icon('ChevronRight'),'Next page')+'</div></div>'+
   '<form id="wordEditor"><div class="editorHead"><strong id="editorTitle">Add words</strong>'+tool('new',icon('Plus'),'New words')+'</div>'+
@@ -87,8 +87,8 @@ function dictionaryManager(icon){
  const submit=form.querySelector('[type=submit]'),file=$('#wordFile')
  const button=k=>$('[data-tool="'+k+'"]')
  const letter=$('#rankLetter'),order=$('#rankOrder'),ending=$('#wordEnd'),contains=$('#wordContains')
- const lettersOnly=$('#lettersOnly'),longest=$('#longestWord')
- const wordFilters=()=>({suffix:wordKey(ending.value),contains:containsKey(contains.value,wordKey),lettersOnly:lettersOnly.checked,longestWord:longest.checked})
+ const lettersOnly=$('#lettersOnly'),wordsCount=$('#wordsCount')
+ const wordFilters=()=>({suffix:wordKey(ending.value),contains:containsKey(contains.value,wordKey),lettersOnly:lettersOnly.checked,wordsCount:wordsCount.valueAsNumber||0})
  for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')$('#letterList').append(new Option(ch,ch))
  let ranking=null,request=0,preferredOrder=''
  const size=40
@@ -104,7 +104,7 @@ function dictionaryManager(icon){
   const active=filter.value
   const topics=Object.keys(lex.topics).sort()
   if(packCount()&&!topics.includes('Biology'))topics.push('Biology')
-  filter.replaceChildren(new Option('All topics',''),new Option('No topic','<>'),...topics.map(t=>new Option(t,t)))
+  filter.replaceChildren(new Option('All topics',''),new Option('No topics','<>'),...topics.map(t=>new Option(t,t)))
   if(active==='<>'||topics.includes(active))filter.value=active
   $('#wordTopics').replaceChildren(...topics.map(t=>new Option(t,t)))
   let missing=0
@@ -188,7 +188,7 @@ function dictionaryManager(icon){
    if(sorted[mid]<prefix||sorted[mid]<=after)lo=mid+1
    else hi=mid
   }
-  const pack=packWords(topic,prefix,after)
+  const pack=packWords(topic,prefix,after,wordsCount.valueAsNumber>1)
   let next=pack.next().value
   // All-topics merges already pass every standard word in order. Only
   // topic-specific lists need a separate lookup for hidden pack entries.
@@ -258,17 +258,21 @@ function dictionaryManager(icon){
   const current=++request,filters=wordFilters()
   if(reset)pages=['']
   $('#dictionaryCount').textContent=fmt(wordCount())+' words'+(pendingWords()?' · '+fmt(pendingWords())+' pending':'')
-  const letters=longest.checked?[]:parseLetters(letter.value)
+  const letters=parseLetters(letter.value)
   // Default is alphabetical browsing. Letter frequency uses longest as
   // its initial tie-break without changing the user's saved length choice.
-  order.options[0].hidden=!!letters?.length||longest.checked
+  order.options[0].hidden=!!letters?.length
   order.value=preferredOrder||(order.options[0].hidden?'longest':'')
-  $('.longestRow span').textContent=order.value==='shortest'?'Shortest topicless word':'Longest topicless word'
   const download=button('export')
+  const invalidCount=!wordsCount.validity.valid
+  const conflict=filters.lettersOnly&&filters.wordsCount>1
   letter.setAttribute('aria-invalid',String(!letters))
-  if(!letters){
+  wordsCount.setAttribute('aria-invalid',String(invalidCount||conflict))
+  if(!letters||invalidCount||conflict){
    page=[];ranking=null
-   rows.innerHTML='<p role="alert">Enter individual letters separated by commas.</p>'
+   const message=!letters?'Enter individual letters separated by commas.':
+    invalidCount?'Words count must be a positive whole number.':'A&ndash;Z only excludes multiword entries.'
+   rows.innerHTML='<p role="alert">'+message+'</p>'
    button('prev').disabled=button('next').disabled=download.disabled=true
    $('#pageNumber').textContent=''
    return
@@ -319,8 +323,7 @@ function dictionaryManager(icon){
    if(ranked){
     const {counts,letters:n}=wordInfo(w)
     const chars=w.length+(w.length===1?' char':' chars')
-    const letterCount=n+(n===1?' letter':' letters')
-    let summary=longest.checked?letterCount:chars,detail=longest.checked?chars:letterCount
+    let summary=chars,detail=n+(n===1?' letter':' letters')
     if(letters.length){
      summary=letters.length===1?letters[0].toUpperCase()+' × '+ranked[i].count:ranked[i].count+' total'
      detail=letters.length>1?letters.map(l=>l.toUpperCase()+' × '+(counts.get(l)||0)).join(' · '):chars
@@ -361,27 +364,15 @@ function dictionaryManager(icon){
  button('next').onclick=()=>{pages.push(page.at(-1));list()}
  // Without a prefix, every keystroke can otherwise start a full dictionary scan.
  let searchTimer
- search.oninput=contains.oninput=ending.oninput=letter.oninput=()=>{
+ search.oninput=contains.oninput=ending.oninput=letter.oninput=wordsCount.oninput=()=>{
   clearTimeout(searchTimer)
-  if(!longest.checked&&!preferredOrder&&!letter.value&&(search.value.trim()||!(ending.value.trim()||contains.value)))return list(true)
+  if(!preferredOrder&&!letter.value&&(search.value.trim()||!(ending.value.trim()||contains.value||wordsCount.value)))return list(true)
   request++
   ranking=null
   page=[]
   button('prev').disabled=button('next').disabled=button('export').disabled=true
   rows.innerHTML='<p>Searching...</p>'
   searchTimer=setTimeout(()=>list(true),150)
- }
- let previousTopic=''
- longest.onchange=()=>{
-  if(longest.checked){
-   previousTopic=filter.value
-   filter.value='<>'
-  }else{
-   filter.value=previousTopic
-   if(filter.selectedIndex<0)filter.value=''
-  }
-  filter.disabled=letter.disabled=longest.checked
-  clearTimeout(searchTimer);list(true)
  }
  filter.onchange=order.onchange=lettersOnly.onchange=e=>{
   clearTimeout(searchTimer)
@@ -434,8 +425,8 @@ function dictionaryManager(icon){
     const added=await addWords(words,topic,f.definition.value.trim())
     if(added)remember(topic)
     if(!form.isConnected)return
-    editor();longest.checked=letter.disabled=filter.disabled=false
-    preferredOrder=letter.value=filter.value='';search.value=words[0]||'';pages=['']
+    editor()
+    preferredOrder=letter.value=filter.value=wordsCount.value='';search.value=words[0]||'';pages=['']
     note('Published '+fmt(added)+'. Duplicates skipped: '+fmt(words.length-added)+'.')
    }
   })
