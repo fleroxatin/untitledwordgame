@@ -1,7 +1,7 @@
 import icons from './icons.js'
 import * as replay from './replay.js'
 import {audioRate} from './audio.js'
-import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=single-words'
+import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=online-lobby'
 import {historyContents} from './meanings.js?v=english-senses'
 import {ranking,syncRank,developerRank} from './ranking.js?v=profile-rank'
 import * as admin from './admin.js'
@@ -11,7 +11,7 @@ import * as announcements from './announcements.js'
 import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js?v=initial'
 import {lex,load,norm,wordKey,range,random,wordCount,expandWord} from './dictionary.js'
 import {Match,valid,modes,order,levels,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js?v=single-words'
-import {net,selfID as id,people,rooms} from './network.js'
+import {net,selfID as id,people,rooms} from './network.js?v=online-lobby'
 import {reset,frame,reveal,fail,esc} from './effects.js'
 import {cue,isMuted,toggle,syncMusic,stopAll,introDurations} from './audio.js'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),input=$('#input')
@@ -907,7 +907,7 @@ function receive(from,d){
  if(movie)return
  if(d.type==='lobby'){
   if(!s&&typeof d.text==='string'){
-   lobbyChat.push({at:Date.now(),name:people.get(from)?.name||'Player',text:d.text.slice(0,280)})
+   lobbyChat.push({at:Date.now(),name:people.get(from)?.name||d.name||'Player',text:d.text.slice(0,280)})
    if(lobbyChat.length>50)lobbyChat.shift()
    messages()
   }
@@ -1222,7 +1222,7 @@ net.start(()=>({...me,owner:account.owner(),hostedRoom:game?.s.num}),receive,()=
   s.num=nextRoomNumber()
   game.emit('settings')
  }
-},who=>{if(game)remove(who);else if(net.host===who){leave();status('Room owner disconnected.')}})
+},who=>{if(game)remove(who);else if(net.host===who){leave();status('Room owner disconnected.')}},status)
 claimTab(performance.timeOrigin)
 lobby()
 setInterval(()=>game?.tick(),25)
