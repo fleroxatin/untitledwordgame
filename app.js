@@ -331,6 +331,7 @@ function waiting(){
  view='waiting'
  main.className='waiting roomBoard'
  headers();controls();renderProfile()
+ if(modal.open&&$('#botSettings'))updateBotSlots()
  const c=s.cfg,count=s.players.filter(p=>!p.spec).length
  const details=[modes[c.mode],...missionRules.filter(([flag])=>c[flag]&&(flag!=='mission'||!(c.double||c.multi||c.fixed))).map(([,name])=>name),c.mode==='word_battle'?c.topics.join(', ')||'Random topic':''].filter(Boolean).join(' / ')
  $('#status').innerHTML='<span>'+title()+'</span><b>Untitled Word Game</b><span title="'+esc(details)+'">'+esc(details)+' &nbsp; '+count+'/'+c.capacity+' &nbsp; Rounds '+c.rounds+' &nbsp; '+c.time+'s</span>'
@@ -1045,26 +1046,51 @@ function leave(){
  tickets.clear();clearTimeout(transferTimer);pendingOwner=null
  stopAll();clearTimeout(historyTimer);net.close();reset();modal.close();lobby()
 }
+function updateBotSlots(){
+ const form=$('#botSettings'),slots=s.cfg.capacity-s.players.length
+ form.elements.botCount.max=slots
+ $('#botSlots').textContent='('+slots+' available)'
+ form.querySelector('[type=submit]').disabled=slots<1
+}
 function addBot(){
  if(!game||s.phase!=='waiting')return
  if(s.players.length>=s.cfg.capacity)return status('Room full.')
  const match=game
  popup('Bot settings','<form id="botSettings">'+
   '<label>Bot name<input name="botName" maxlength="20" required pattern="[A-Za-z0-9_ ]+" value="Bot '+(botNo+1)+'"></label>'+
+  '<label><span>Bot count <small id="botSlots"></small></span><input name="botCount" type="number" value="1" min="1" step="1" inputmode="numeric" required></label>'+
   '<label>Difficulty<select name="difficulty">'+levels.map((level,i)=>option(i,level,0)).join('')+'</select></label>'+
   '<label>Team<select name="team">'+teams.map(t=>option(t,t,'Solo')).join('')+'</select></label>'+
-  '<div class="adminNav">'+btn('close','Cancel')+'<button type="submit" class="green">'+icon('Plus')+'Add bot</button></div></form>')
+  '<div class="adminNav">'+btn('close','Cancel')+'<button type="submit" class="green">'+icon('Plus')+'<span>Add bot</span></button></div></form>')
  const form=$('#botSettings'),f=form.elements
+ updateBotSlots()
+ f.botCount.oninput=()=>{form.querySelector('[type=submit] span').textContent=f.botCount.valueAsNumber>1?'Add bots':'Add bot'}
  f.difficulty.onchange=()=>{f.team.disabled=levels[f.difficulty.value]==='Spectator'}
  form.onsubmit=e=>{
   e.preventDefault()
   if(game!==match||s.phase!=='waiting'){modal.close();return}
   if(s.players.length>=s.cfg.capacity){modal.close();return status('Room full.')}
+  updateBotSlots()
+  if(!f.botCount.reportValidity())return
+  const count=f.botCount.valueAsNumber
   const bot=Number(f.difficulty.value),spec=levels[bot]==='Spectator'
-  const name=f.botName.value.trim()||'Bot '+(botNo+1)
-  s.players.push({id:'bot'+(++botNo),name,xp:0,bot,spec,team:spec?'Solo':f.team.value})
+  const name=f.botName.value.trim()||f.botName.defaultValue
+  const custom=name!==f.botName.defaultValue,base=custom?name:'Bot'
+  const taken=new Set(s.players.map(p=>p.name.toLowerCase()))
+  let number=custom?1:botNo+1
+  for(let i=0;i<count;i++){
+   let label=name
+   if(count>1||!custom){
+    do{
+     const suffix=' '+number++
+     label=base.slice(0,20-suffix.length).trimEnd()+suffix
+    }while(taken.has(label.toLowerCase()))
+    taken.add(label.toLowerCase())
+   }
+   s.players.push({id:'bot'+(++botNo),name:label,xp:0,bot,spec,team:spec?'Solo':f.team.value})
+  }
   modal.close()
-  notice(levels[bot]+' '+name+' joined the room.')
+  notice((count===1?levels[bot]+' '+s.players.at(-1).name:count+' '+levels[bot]+' bots')+' joined the room.')
   game.emit('settings')
  }
 }
