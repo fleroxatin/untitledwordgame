@@ -7,7 +7,10 @@ export const choice=a=>a[Math.floor(Math.random()*a.length)]
 export const range=n=>Array.from({length:n},(_,i)=>i)
 export const random=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
 export const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=random(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
-export const lex={tags:new Map(),topics:{},keys:[],roundWords:{},targets:{},index:[{},{}]}
+export const lex={tags:new Map(),topics:{},keys:[],roundWords:{},targets:{},index:[{},{}],giants:new Set()}
+function indexGiant(w){
+ if(w.length>1000&&w.length<=1500&&w.replace(/[^a-z]/g,'').length>1000)lex.giants.add(w)
+}
 // Keep the sorted source arrays for lookups. A separate Set only holds live additions.
 const english=[],added=new Set()
 function isBase(w){
@@ -117,6 +120,7 @@ export async function load(progress,{supplements=true}={}){
    if(++processed%4096===0&&performance.now()>=yieldAt)await pause()
    if(isBase(w))continue
    lex.keys.push(w)
+   indexGiant(w)
    if(!/^[a-z0-9]+$/.test(w))continue
    const first=w[0],end='-'+w.at(-1)
    ;(index[first]??=[]).push(w)
@@ -146,6 +150,10 @@ export async function load(progress,{supplements=true}={}){
  if(chemistry){
   progress('Loading Chemistry...')
   await loadChemistry(chemistry).catch(err=>console.warn('Chemistry expansion unavailable:',err))
+  // Packed words are not in lex.keys. Avoid scanning millions of them during a turn.
+  if(chemistryCount())try{
+   for(const word of await compressed('giants'))indexGiant(word)
+  }catch(err){console.warn('Long-word index unavailable:',err)}
  }
  lex.chemistryUnavailable=expanded&&!chemistryCount()
  senseBlocks=blockIndex(index?.parts||[])
@@ -328,6 +336,8 @@ function membership(w,base,add,affected){
  if(base&&w.length>=3&&w.length<=12)update(lex.targets,w[0])
 }
 export function changeEntry(w,tags,definitions,affected){
+ if(tags)indexGiant(w)
+ else lex.giants.delete(w)
  resolved.add(w)
  const base=isBase(w),exists=base||lex.tags.has(w)
  // A topic-only edit keeps the original classification. Never label replacement text by position.

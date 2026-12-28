@@ -1,4 +1,4 @@
-import {checkBadge} from './account.js'
+import {checkBadge} from './account.js?v=profiles'
 import {actor,startLobby} from './lobby.js'
 const prefix='uwg26-'
 const peers=new Map()

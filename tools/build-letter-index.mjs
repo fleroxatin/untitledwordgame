@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto'
 import {windowFor} from '../letter-rank.js'
 
 const limit=256
+const giants=new Set()
 function build(name){
  const bytes=gunzipSync(readFileSync(name+'.gz'))
  const manifest=JSON.parse(bytes)
@@ -16,6 +17,7 @@ function build(name){
  function add(block){
   for(const word of block.toString().split('\n')){
    if(!word)continue
+   if(word.length>1000&&word.replace(/[^a-z]/g,'').length>1000)giants.add(word)
    count++
    for(const order of all)order.offer(word,word.length)
    if(/^[a-z]+$/i.test(word))for(const order of az)order.offer(word,word.length)
@@ -48,3 +50,4 @@ function build(name){
 }
 const index={Chemistry:build('chem10'),Geography:build('geography')}
 writeFileSync('letter-index.gz',gzipSync(JSON.stringify(index),{level:9}))
+writeFileSync('giants.gz',gzipSync(JSON.stringify([...giants]),{level:9}))

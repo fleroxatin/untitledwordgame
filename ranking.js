@@ -1,6 +1,6 @@
 import {localData} from './storage.js'
 import {esc} from './effects.js'
-import {signedIn,saveXP} from './account.js'
+import {signedIn,saveProfile} from './account.js?v=profiles'
 
 const endpoint='https://uwg-rankings.russet-sugar-9640.chatgpt.site/players'
 const base64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)))
@@ -14,7 +14,7 @@ async function profile(){
  return {key:base64(await crypto.subtle.exportKey('raw',pair.publicKey)),privateKey:pair.privateKey}
 }
 export function syncRank({name,xp}){
- if(signedIn())return saveXP(xp)
+ if(signedIn())return saveProfile()
  if(location.origin!=='https://fleroxatin.github.io')return
  const state=JSON.stringify([name,xp])
  if(state===lastSent)return pending

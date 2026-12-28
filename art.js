@@ -1,12 +1,10 @@
 
 import {esc} from './effects.js'
-import {profileKey} from './account.js'
+import {profile} from './account.js?v=profiles'
+import {pictureOK} from './profile-data.js'
 
-export const pictureOK=value=>typeof value==='string'&&value.length<=64000&&/^data:image\/(?:webp|png);base64,[a-z0-9+/]+=*$/i.test(value)
-export const myPicture=()=>{
- const value=localStorage[profileKey('uwgPicture')]
- return pictureOK(value)?value:''
-}
+export {pictureOK}
+export const myPicture=()=>profile().picture
 const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null
 export function portrait(value,name='',bot=false){
  if(!bot&&pictureOK(value))return '<img alt="" src="'+value+'">'
@@ -60,7 +58,7 @@ export function editPicture({popup,icon},name,done){
  form.onsubmit=e=>{
   e.preventDefault()
   if(save.disabled)return
-  try{localStorage[profileKey('uwgPicture')]=data}catch{error.textContent='Browser storage is full.';return}
+  try{profile().setPicture(data)}catch(err){error.textContent=err.message;return}
   form.closest('dialog').close()
   done()
  }

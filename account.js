@@ -1,20 +1,27 @@
 import {esc} from './effects.js'
 import * as admin from './admin.js'
 import {localData} from './storage.js'
+import {ProfileData} from './profile-data.js'
 
 const endpoint='https://uwg-rankings.russet-sugar-9640.chatgpt.site/account'
 const encoder=new TextEncoder()
-let user,token
+let user,token,progress
 export const signedIn=()=>!!user
 export const owner=()=>!!user?.gm
 export const profileKey=key=>user?key+':'+user.identity:key
-export const guest=()=>({name:localStorage.uwgName,xp:Number(localStorage.uwgXP)||0})
+export const profile=()=>progress
+export function guest(){
+ progress=new ProfileData()
+ return current()
+}
 function current(){
- if(!user)return guest()
- const key=profileKey('uwgXP')
- const xp=Math.max(user.xp,Number(localStorage[key])||0)
- localStorage[key]=String(xp)
- return {name:user.name,xp}
+ return {name:user?.name||localStorage.uwgName,xp:progress.xp}
+}
+function restore(data,secret,actor,register=false){
+ const next=new ProfileData(data,register)
+ user={...data,actor}
+ token=secret
+ progress=next
 }
 
 // The revocable login session is separate from the optional browser admin key.
@@ -44,8 +51,9 @@ async function forget(secret){
 async function request(action,params){
  let r,data
  try{
+  const body=JSON.stringify({action,...params})
   r=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
-   body:JSON.stringify({action,...params}),keepalive:action==='sync'||action==='logout',signal:AbortSignal.timeout(10000)})
+   body,keepalive:action==='logout'||action==='sync'&&body.length<60000,signal:AbortSignal.timeout(10000)})
   data=await r.json()
  }catch{throw Error('Account service unavailable. Try again.')}
  if(!r.ok)throw Object.assign(Error(data.error||'Unable to connect.'),{status:r.status})
@@ -56,8 +64,7 @@ export async function resume(actor){
  const saved=legacy||await remembered()
  if(saved){
   try{
-   user=await request('resume',{token:saved,actor})
-   token=saved
+   restore(await request('resume',{token:saved,actor}),saved,actor)
    if(legacy)await remember(saved)
   }catch(err){
    if(err.status===401)await forget(saved)
@@ -65,13 +72,16 @@ export async function resume(actor){
   }
  }
  await admin.restoreAccess(profileKey('admin'))
- return current()
+ return user?current():guest()
 }
-export async function saveXP(xp){
- const account=user
- if(!account||xp<=account.xp)return
- const saved=await request('sync',{token,xp})
- if(account===user)account.xp=Math.max(account.xp,saved.xp)
+export function saveProfile(){
+ const account=user,session=token
+ if(!account)return
+ // Serialize edits so a slow picture upload cannot overwrite a newer change.
+ return account.saving??=progress.sync(account,async changes=>{
+  const result=await request('sync',{token:session,actor:account.actor,...changes})
+  if(account===user)return result
+ }).finally(()=>{account.saving=null})
 }
 export const checkBadge=(actor,username)=>request('badge',{actor,username}).then(r=>r.gm===true,()=>false)
 export async function stillActive(actor){
@@ -116,14 +126,8 @@ export function accountDialog({popup,icon},me,change){
     if(!form.closest('dialog[open]')){request('logout',{token:secret}).catch(()=>{});return}
     if(admin.unlocked())await admin.lock().catch(()=>{})
     await remember(secret)
-    token=secret
-    user=profile
+    restore(profile,secret,me.id,register)
     await admin.restoreAccess(profileKey('admin'))
-    if(register){
-     for(const key of ['uwgPicture','uwgGames'])if(localStorage[key]){
-      try{localStorage[profileKey(key)]=localStorage[key]}catch{}
-     }
-    }
     change(current())
     form.closest('dialog').close()
    }catch(err){if(form.isConnected)message(err.message)}
@@ -149,7 +153,7 @@ export function accountDialog({popup,icon},me,change){
    if(!link.closest('dialog[open]')||session!==token)return
    const updated=await request('claim',{token,certificate})
    if(session!==token)return
-   user=updated
+   user.gm=updated.gm
    change(current())
    if(link.isConnected)link.closest('dialog').close()
   }catch(err){if(link.isConnected)message(err.message.replace(/\bGM\b/g,'DEV'))}
@@ -159,10 +163,14 @@ export function accountDialog({popup,icon},me,change){
   out.disabled=true
   if(link)link.disabled=true
   const old=token
+  try{await saveProfile()}catch{
+   if(!confirm('Changes have not synced yet. Log out anyway?')){out.disabled=false;if(link)link.disabled=false;return}
+  }
+  if(token!==old)return
   await forget(old)
   token=user=null
   await admin.lock().catch(()=>{})
-  change(current())
+  change(guest())
   out.closest('dialog').close()
   await request('logout',{token:old}).catch(()=>{})
  }

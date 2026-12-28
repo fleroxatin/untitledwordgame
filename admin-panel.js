@@ -6,7 +6,7 @@ import {esc} from './effects.js'
 import {missions} from './game.js'
 import {geographyCount,packCount,installBiology,packWords} from './biology.js'
 import {announcementEditor} from './announcements.js'
-import {profileKey} from './account.js'
+import {profileKey} from './account.js?v=profiles'
 import {unlocked,unlock,lock,addWords,saveEntry,importKey,importWords,pendingWords,refreshWords,wordVersion,packChanged,missingBatches,tagBatches} from './admin.js'
 
 const $=sel=>document.querySelector('#admin '+sel)

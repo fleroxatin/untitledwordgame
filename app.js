@@ -1,17 +1,17 @@
 import icons from './icons.js'
 import * as replay from './replay.js'
 import {audioRate} from './audio.js'
-import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=online-lobby'
+import {quick,refreshQuick,dictionary,wordbook} from './menus.js?v=profiles'
 import {historyContents} from './meanings.js?v=english-senses'
-import {ranking,syncRank,developerRank} from './ranking.js?v=profile-rank'
+import {ranking,syncRank,developerRank} from './ranking.js?v=profiles'
 import * as admin from './admin.js'
-import * as account from './account.js'
-import {panel,renderRoom,offlineStorage} from './admin-panel.js?v=count-ranges'
+import * as account from './account.js?v=profiles'
+import {panel,renderRoom,offlineStorage} from './admin-panel.js?v=profiles'
 import * as announcements from './announcements.js'
-import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js?v=initial'
+import {profileArt,disc,editPicture,myPicture,pictureOK,portrait} from './art.js?v=profiles'
 import {lex,load,norm,wordKey,range,random,wordCount,expandWord} from './dictionary.js'
-import {Match,valid,modes,order,levels,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js?v=single-words'
-import {net,selfID as id,people,rooms} from './network.js?v=online-lobby'
+import {Match,valid,modes,order,levels,levelOrder,turns,wordReveals,roundLeft,chain,personal,boards,times,defaults,colors,missions,missionRules} from './game.js?v=profiles'
+import {net,selfID as id,people,rooms} from './network.js?v=profiles'
 import {reset,frame,reveal,fail,esc} from './effects.js'
 import {cue,isMuted,toggle,syncMusic,stopAll,introDurations} from './audio.js'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),input=$('#input')
@@ -20,7 +20,25 @@ const btn=(key,text,cls='',tool='',title='')=>'<button type="button" data-act="'
 const option=(v,label,sel,extra='')=>'<option value="'+esc(v)+'" '+(v===sel?'selected':'')+' '+extra+'>'+esc(label)+'</option>'
 localStorage.uwgName||='Player'+random(1000,9999)
 let loginError=''
-const me={id,...await account.resume(id).catch(err=>{loginError=err.message;return account.guest()})}
+async function loadProfile(){
+ const label=$('#loading span'),skip=$('#skip'),retry=$('#retryLogin')
+ for(;;){
+  try{return await account.resume(id)}
+  catch(err){
+   if(err.status===401){loginError=err.message;return account.guest()}
+   label.textContent='Could not load your account.'
+   retry.hidden=false;skip.textContent='Play as guest'
+   const again=await new Promise(resolve=>{
+    retry.onclick=()=>resolve(true)
+    skip.onclick=()=>resolve(false)
+   })
+   retry.hidden=true;retry.onclick=skip.onclick=null
+   skip.textContent='Skip loading';label.textContent='Loading...'
+   if(!again)return account.guest()
+  }
+ }
+}
+const me={id,...await loadProfile()}
 const hasDevAccess=()=>admin.unlocked()||account.owner()
 const isDeveloper=p=>(!movie&&p.id===id)?hasDevAccess():!!p.gm
 // The match keeps its own seat order for room ownership and turns.
@@ -91,14 +109,15 @@ function headers(){
  actions+adminTab
  status()
 }
-function readStats(){
- try{
-  const games=JSON.parse(localStorage[account.profileKey('uwgGames')]||'[]')
-  return Array.isArray(games)?games:[]
- }catch{return []}
-}
+const readStats=()=>account.profile().games
 function syncProfile(){
- syncRank(me)?.catch(err=>status(err.message))
+ const progress=account.profile(),before=progress.total
+ syncRank(me)?.then(()=>{
+  if(progress!==account.profile()||before===progress.total&&me.xp===progress.xp)return
+  me.xp=progress.xp
+  if(!s||s.phase==='waiting')renderProfile()
+  net.announce()
+ }).catch(err=>status(err.message))
 }
 function changeAccount(profile){
  Object.assign(me,profile)
@@ -205,7 +224,7 @@ function lobby(){
 }
 function renderProfile(){
  const edit=account.signedIn()?btn('account','Account'):btn('profile','Edit name')
- $('#profile').innerHTML='<div class="cap">'+icon('UserRound')+' My info</div><div class="profileInfo">'+profileArt(me.name)+'<section><div>'+lvl(me)+' <strong>'+esc(me.name)+'</strong></div><span>'+readStats().length+' games</span><span>'+me.xp.toLocaleString('en-US')+' XP</span>'+(!s?edit:'')+'</section></div><div class="profileLevel">Level '+Math.floor(me.xp/250)+'</div><div class="xp"><i style="width:'+me.xp%250/2.5+'%"></i><b>'+me.xp.toLocaleString('en-US')+' / '+(me.xp-me.xp%250+250).toLocaleString('en-US')+'</b></div>'
+ $('#profile').innerHTML='<div class="cap">'+icon('UserRound')+' My info</div><div class="profileInfo">'+profileArt(me.name)+'<section><div>'+lvl(me)+' <strong>'+esc(me.name)+'</strong></div><span>'+account.profile().total.toLocaleString('en-US')+' games</span><span>'+me.xp.toLocaleString('en-US')+' XP</span>'+(!s?edit:'')+'</section></div><div class="profileLevel">Level '+Math.floor(me.xp/250)+'</div><div class="xp"><i style="width:'+me.xp%250/2.5+'%"></i><b>'+me.xp.toLocaleString('en-US')+' / '+(me.xp-me.xp%250+250).toLocaleString('en-US')+'</b></div>'
  if(account.owner()){
   const label=$('#profile .profileLevel')
   developerRank(me).then(rank=>{
@@ -326,6 +345,7 @@ function face(p){
  const value=movie?movie.file.pictures?.[p.id]:pictures[p.id]
  return portrait(value,p.name,p.bot!=null)
 }
+const botOptions=selected=>levelOrder.map(i=>option(i,levels[i],selected)).join('')
 function waiting(){
  view='waiting'
  main.className='waiting roomBoard'
@@ -341,7 +361,7 @@ function waiting(){
   const state=p.spec?'Spectator':!i?'Owner':bot?levels[p.bot]:p.ready?'Ready':'Waiting'
   const team=other&&bot?'<select aria-label="Bot team" data-team="'+esc(p.id)+'">'+teams.map(t=>option(t,t,p.team||'Solo')).join('')+'</select>':teamBadge(p)
   return '<div class="row seat"><div class="seatPhoto">'+face(p)+'</div><div class="seatTools"><b class="'+(!i?'owner':'')+'">'+state+'</b>'+
-   (p.spec&&!bot?'':team)+(other&&bot?'<select aria-label="Bot difficulty" data-bot="'+esc(p.id)+'">'+levels.map((l,n)=>option(n,l,p.bot)).join('')+'</select>':'')+
+   (p.spec&&!bot?'':team)+(other&&bot?'<select aria-label="Bot difficulty" data-bot="'+esc(p.id)+'">'+botOptions(p.bot)+'</select>':'')+
    (other&&!bot?btn('transfer:'+p.id,'Make owner'):'')+(other?btn('remove:'+p.id,'','plain','X','Remove player'):'')+
    '</div><div class="seatName">'+(bot?icon('Bot'):lvl(p))+'<strong>'+esc(p.name)+'</strong></div></div>'
  }).join('')+'</div>'
@@ -607,15 +627,11 @@ function results(){
  main.innerHTML='<h2>'+icon('Trophy')+' Game results</h2>'+totals+players.map((p,i)=>'<div class="row"><b>#'+(i+1)+'</b>'+lvl(p)+'<strong>'+esc(p.name)+'</strong>+'+p.points+' XP</div>').join('')
  if(movie)return
  const seat=local()
- if(seat&&!seat.spec&&localStorage[account.profileKey('uwgLastGame')]!==s.game){
-  const xpKey=account.profileKey('uwgXP'),gamesKey=account.profileKey('uwgGames')
-  const games=readStats()
-  if(games.some(row=>row.game===s.game))return
-  me.xp=Math.max(me.xp,Number(localStorage[xpKey])||0)+seat.points
-  seat.xp=me.xp
-  localStorage[xpKey]=String(me.xp)
-  localStorage[account.profileKey('uwgLastGame')]=s.game
-  localStorage[gamesKey]=JSON.stringify([{game:s.game,mode:modes[s.cfg.mode],score:seat.points,date:new Date().toLocaleDateString('en-US')},...games].slice(0,50))
+ if(seat&&!seat.spec){
+  const progress=account.profile()
+  try{if(!progress.addGame(s.game,modes[s.cfg.mode],seat.points))return}
+  catch(err){status(err.message)}
+  seat.xp=me.xp=progress.xp
   syncProfile()
  }
 }
@@ -763,6 +779,7 @@ function broadcast(e){
 }
 function host(cfg){
  if(s)return
+ botNo=0
  pictures={[id]:myPicture()}
  game=new Match(cfg,[{...me,gm:hasDevAccess()}],broadcast)
  s=game.s;s.roomId=crypto.randomUUID();s.num=nextRoomNumber();offset=0
@@ -1047,7 +1064,11 @@ function leave(){
 }
 function updateBotSlots(){
  const form=$('#botSettings'),slots=s.cfg.capacity-s.players.length
- form.elements.botCount.max=slots
+ const count=form.elements.botCount,max=$('#maxBots')
+ count.max=slots
+ max.disabled=slots<1
+ if(max.ariaPressed==='true')count.value=slots
+ form.querySelector('[type=submit] span').textContent=count.valueAsNumber>1?'Add bots':'Add bot'
  $('#botSlots').textContent='('+slots+' available)'
  form.querySelector('[type=submit]').disabled=slots<1
 }
@@ -1057,13 +1078,17 @@ function addBot(){
  const match=game
  popup('Bot settings','<form id="botSettings">'+
   '<label>Bot name<input name="botName" maxlength="20" required pattern="[A-Za-z0-9_ ]+" value="Bot '+(botNo+1)+'"></label>'+
-  '<label><span>Bot count <small id="botSlots"></small></span><input name="botCount" type="number" value="1" min="1" step="1" inputmode="numeric" required></label>'+
-  '<label>Difficulty<select name="difficulty">'+levels.map((level,i)=>option(i,level,0)).join('')+'</select></label>'+
+  '<div class="botQuantity"><label for="botCount">Bot count <small id="botSlots"></small></label>'+
+  '<input id="botCount" name="botCount" type="number" value="1" min="1" step="1" inputmode="numeric" required>'+
+  '<button type="button" id="maxBots" aria-pressed="false" title="Fill all available seats">Max</button></div>'+
+  '<label>Difficulty<select name="difficulty">'+botOptions(0)+'</select></label>'+
   '<label>Team<select name="team">'+teams.map(t=>option(t,t,'Solo')).join('')+'</select></label>'+
   '<div class="adminNav">'+btn('close','Cancel')+'<button type="submit" class="green">'+icon('Plus')+'<span>Add bot</span></button></div></form>')
  const form=$('#botSettings'),f=form.elements
  updateBotSlots()
- f.botCount.oninput=()=>{form.querySelector('[type=submit] span').textContent=f.botCount.valueAsNumber>1?'Add bots':'Add bot'}
+ const max=$('#maxBots')
+ max.onclick=()=>{max.ariaPressed='true';updateBotSlots()}
+ f.botCount.oninput=()=>{max.ariaPressed='false';updateBotSlots()}
  f.difficulty.onchange=()=>{f.team.disabled=levels[f.difficulty.value]==='Spectator'}
  form.onsubmit=e=>{
   e.preventDefault()
@@ -1098,6 +1123,7 @@ const actions={
  transfer,
  team:team=>send({type:'team',team}),
  picture:()=>editPicture(ui,me.name,()=>{
+  syncProfile()
   if(s?.phase==='waiting')send({type:'picture',picture:myPicture()})
   if(!s||s.phase==='waiting')renderProfile()
  }),
@@ -1149,7 +1175,7 @@ main.onchange=e=>{
  }
  if(!e.target.dataset.bot||!game||s.phase!=='waiting')return
  const p=s.players.find(x=>x.id===e.target.dataset.bot)
- p.bot=Number(e.target.value);p.spec=p.bot===7;game.emit('settings')
+ p.bot=Number(e.target.value);p.spec=levels[p.bot]==='Spectator';game.emit('settings')
 }
 $('#channel').onclick=()=>{chatMode=!chatMode;controls();input.focus()}
 $('#predict').onclick=()=>{
@@ -1208,7 +1234,10 @@ async function checkConnection(){
  if(disconnected||checking||!account.signedIn())return
  checking=true
  try{if(!await account.stillActive(id))disconnectTab()}
- catch{} // A temporary network error is not a second login.
+ catch(err){
+  // Only an explicit expiry can prompt a sign-in. Do not interrupt a match.
+  if(err.status===401&&!s&&account.signedIn())location.reload()
+ }
  finally{checking=false}
 }
 addEventListener('storage',e=>{if(e.key===tabKey)checkTab()})
@@ -1234,7 +1263,10 @@ addEventListener('online',syncProfile)
 addEventListener('pagehide',syncProfile)
 addEventListener('pageshow',e=>{if(e.persisted)syncProfile()})
 setInterval(syncProfile,60000)
-if(loginError)status(loginError)
+if(loginError){
+ account.accountDialog(ui,me,changeAccount)
+ $('#login [role=alert]').textContent=loginError
+}
 announcements.startAnnouncements(icon)
 if(location.hash==='#ranking')ranking(ui,me)
 const roomLink=new URLSearchParams(location.hash.slice(1)).get('room')

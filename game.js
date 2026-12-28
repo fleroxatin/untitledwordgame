@@ -3,7 +3,10 @@ import {elements,roman,problem,crossword} from './quiz.js'
 
 export const modes={normal:'Word Chain',word_battle:'Word Battle',all_words:'All words',reverse_chain:'Reverse Word Chain',middle_chain:'Middle Letter Chain',first_letter:'First Letter Rush',last_letter:'Last Letter Rush',typing_battle:'Word Typing Battle',chain_battle:'Chain Battle',scramble:'Scramble',initial_quiz:'Initial Quiz',panel_flip:'Word Panel Flip',word_rain:'Word Rain',five_letter_relay:'Five Letter Relay',drawing_quiz:'Drawing Quiz',word_mix:'Word Mix',word_overlap:'Word Overlap',reverse_overlap:'Reverse Word Overlap',speed_quiz:'Speed Quiz',calculation_battle:'Calculation Battle',calculation_relay:'Calculation Relay',calculation_crossword:'Calculation Crossword','369':'369'}
 export const order=[...Object.keys(modes).slice(1),'369']
-export const levels=['New','Beginner','Average','Pro','Ultra','Aleph','Transcendent','Spectator']
+// Keep the numeric IDs used by existing rooms and replays.
+export const levels=['New','Beginner','Average','Pro','Ultra','Apex','Infinite','Spectator','Elite','Omnipotent']
+const elite=levels.indexOf('Elite'),omnipotent=levels.indexOf('Omnipotent')
+export const levelOrder=[0,1,2,3,elite,4,5,6,omnipotent,7]
 export const times=[1,2,3,5,10,15,30,45,60,90,120,150,180,240,300]
 export const defaults={title:'Word Chain',capacity:10,rounds:5,time:60,mode:'normal',mission:true,double:false,multi:false,fixed:false,short:false,long:false,singleOnly:true,allowCopyPaste:false,topics:[],quiz:'elements'}
 export const missionRules=[['mission','Mission'],['double','Golden mission'],['multi','Multi-mission'],['fixed','Fixed mission'],['short','No long words'],['long','No short words'],['singleOnly','Single words only']]
@@ -54,25 +57,30 @@ const mixFits=(w,letters)=>{
  for(const c of w){if(!rest.includes(c))return false;rest=rest.replace(c,'')}
  return true
 }
-export function valid(w,s,p,used){
- const {mode:m,short,long,singleOnly}=s.cfg,r=m==='chain_battle'?p.req:s.req
- const free=m==='all_words'||m==='word_battle'
- if(!w||(singleOnly&&w.includes(' '))||used.has(w)||!has(w)||(!free&&!/^'?[a-z0-9]+$/.test(w)))return false
- const length=w.replace(/[^a-z0-9]/g,'').length
- if(!length||(long&&length<10)||(short&&length>9))return false
- if(m==='word_battle')return topicsFor(w).includes(s.topic)
- if(free)return true
+function fitsChain(w,s,p){
+ const m=s.cfg.mode,r=m==='chain_battle'?p.req:s.req
  w=lettersOf(w)
  if(m==='word_mix')return mixFits(w,s.letters)
  if(m==='middle_chain')return r.includes(w[0])
  if(m==='last_letter'||m==='reverse_chain'||(m==='reverse_overlap'&&s.chain>0))return w.endsWith(r)
  return w.startsWith(r)
 }
+export function valid(w,s,p,used){
+ const {mode:m,short,long,singleOnly}=s.cfg
+ const free=m==='all_words'||m==='word_battle'
+ if(!w||(singleOnly&&w.includes(' '))||used.has(w))return false
+ // Check the chain before decompressing a dictionary block for a possible answer.
+ if(!free&&(!/^'?[a-z0-9]+$/.test(w)||!fitsChain(w,s,p)))return false
+ const length=w.replace(/[^a-z0-9]/g,'').length
+ if(!length||(long&&length<10)||(short&&length>9))return false
+ return has(w)&&(m!=='word_battle'||topicsFor(w).includes(s.topic))
+}
 export class Match {
  constructor(cfg,players,notify){
   this.s={cfg,players,phase:'waiting',chat:[],serial:0,round:0}
   this.notify=notify
   this.seq=0
+  this.eliteCaps=new Map()
  }
  get active(){return this.s.players.filter(p=>!p.spec&&!p.lost)}
  get mode(){return this.s.cfg.mode}
@@ -193,7 +201,9 @@ export class Match {
  }
  schedule(p,t){
   if(p.bot==null||p.spec||p.lost||p.id===this.s.artist)return
-  let [a,b]=waits[p.bot]
+  // A failed lookup retries the same turn, not the length roll.
+  if(p.bot===elite)this.eliteCaps.set(p.id,Math.random()<.8?44:99)
+  const [a,b]=waits[p.bot]??[0,0]
   this.due.set(p.id,t+Math.max(turns.includes(this.mode)?0:380,random(a*1000,b*1000)))
  }
  turn(t,p){
@@ -205,7 +215,17 @@ export class Match {
   this.schedule(p,t)
  }
  pick(p,example=false){
-  const s=this.s,m=this.mode,skill=example?1:p.bot
+  const s=this.s,m=this.mode,skill=example?1:p.bot===elite?4:p.bot
+  if(!example&&p.bot===omnipotent&&m!=='369'&&!m.startsWith('calculation_')){
+   if(s.cfg.short||m==='word_rain'||m==='panel_flip'||m==='word_mix'||this.answer!=null)return null
+   const used=m==='chain_battle'?this.own.get(p.id):this.used
+   const words=Array.from(lex.giants),start=random(0,words.length-1)
+   for(let i=0;i<words.length;i++){
+    const w=words[(start+i)%words.length]
+    if(valid(w,s,p,used))return w
+   }
+   return null
+  }
   if(m==='word_rain')return p.rain[0]?.w
   if(m==='panel_flip')return choice(s.board.filter(c=>c.owner!==p.id))?.w
   if(m==='calculation_relay')return this.answers.get(p.id)
@@ -215,7 +235,8 @@ export class Match {
   let req=m==='chain_battle'?p.req:s.req
   if(m==='middle_chain')req=choice(req)
   if(['all_words','word_battle','word_mix'].includes(m))req=''
-  const opts={required:req,reverse:m==='last_letter'||m==='reverse_chain'||m==='reverse_overlap'&&s.chain>0,topic:s.topic,used,allow:w=>valid(w,s,p,used),cap:example?Infinity:caps[skill],skill}
+  const cap=example?Infinity:p.bot===elite?this.eliteCaps.get(p.id)??44:caps[skill]
+  const opts={required:req,reverse:m==='last_letter'||m==='reverse_chain'||m==='reverse_overlap'&&s.chain>0,topic:s.topic,used,allow:w=>valid(w,s,p,used),cap,skill}
   return candidate(opts)||(m==='middle_chain'&&s.req.length>1?candidate({...opts,required:s.req.replace(req,'')}):null)
  }
  setMission({slot,value,round,game}={}){

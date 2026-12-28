@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>UWG · Untitled Word Game</title>
 <link rel="stylesheet" href="game.css">
-<link rel="stylesheet" href="layout.css?v=single-words">
+<link rel="stylesheet" href="layout.css?v=profiles">
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="arimo400.woff2" as="font" type="font/woff2" crossorigin>
 <script defer src="peer.js"></script>
-<script type="module" src="app.js?v=online-lobby"></script>
+<script type="importmap">{"imports":{"./dictionary.js":"./dictionary.js?v=giants"}}</script>
+<script type="module" src="app.js?v=profiles"></script>
 </head>
 <body>
 <div id="brand"><h1><span>Untitled</span> Word Game</h1><div id="account"></div></div>
@@ -28,5 +29,6 @@
 <dialog></dialog>
 <div id="loading"><span>Loading…</span>
 <p>Untitled Word Game is a fan-made remake.<br>Credit for the original game goes to JJoriping and contributors.</p>
+<button id="retryLogin" class="blue" hidden>Retry</button>
 <button id="skip">Skip loading</button></div>
 </body></html>
