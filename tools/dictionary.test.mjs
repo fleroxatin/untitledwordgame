@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync,inflateRawSync} from 'node:zlib'
 import {inflateSync} from '../inflate.js'
-import {cleanWord,stripTert} from '../word-form.js'
+import {cleanWord,stripTert,chemistrySpelling} from '../word-form.js'
 import {lex,changeEntry,removeEntries,has,wordKey,dictionaryEntry} from '../dictionary.js'
 import {Match,defaults,valid} from '../game.js'
 
@@ -29,6 +29,24 @@ test('tert modifiers are removed from dictionary spellings, not from unrelated s
  for(const list of [load('words').topics.Chemistry,load('chem10').tags,load('english')]){
   for(const w of list)if(w.includes('tert'))assert.equal(stripTert(w),w)
  }
+})
+
+test('Chemistry uses aluminium without changing unrelated English or Roblox words',()=>{
+ const {base,topics}=load('words'),pack=load('chem10')
+ const chemistry=[...topics.Chemistry,...pack.tags]
+ assert.equal(new Set(chemistry).size,chemistry.length)
+ assert.ok(chemistry.every(w=>!w.includes('aluminum')))
+ for(const w of ['aluminium','aluminiumhydroxide','ethylaluminium','heterometalliccopperaluminiumsuperatom'])
+  assert.ok(chemistry.includes(w),w)
+ assert.ok(base.includes('aluminum'))
+ assert.ok(topics.Roblox.includes('aluminumquality'))
+ assert.equal(chemistrySpelling('Aluminum, ALUMINUM, dialuminum'),'Aluminium, ALUMINIUM, dialuminium')
+ changeEntry('testmetal',['Chemistry'],['an aluminum alloy'])
+ changeEntry('testother',[],['an aluminum alloy'])
+ try{
+  assert.equal(dictionaryEntry('testmetal').definitions[0],'an aluminium alloy')
+  assert.equal(dictionaryEntry('testother').definitions[0],'an aluminum alloy')
+ }finally{removeEntries(['testmetal','testother'])}
 })
 
 test('all built-in topic words keep punctuation only on symbol-leading entries',()=>{

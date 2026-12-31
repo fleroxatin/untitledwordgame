@@ -457,7 +457,7 @@ function dictionaryManager(icon){
     await saveEntry(entry,topics,definitions)
     if(form.isConnected){editor(dictionaryEntry(entry.word));note('Saved '+entry.word+'.')}
    }else{
-    const words=f.words.value.split(/\r?\n/).map(importKey).filter(Boolean)
+    const words=f.words.value.split(/\r?\n/).map(raw=>importKey(raw,topic)).filter(Boolean)
     if(words.length&&!topic&&!untagged&&!confirm('Publish '+fmt(words.length)+' '+(words.length===1?'word':'words')+' without a topic?'))return
     const added=await addWords(words,topic,f.definition.value.trim(),untagged)
     if(added&&!untagged)remember(topic)

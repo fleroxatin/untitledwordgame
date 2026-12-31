@@ -8,3 +8,7 @@ export function cleanWord(word){
 export function stripTert(word){
  return word.replace(/tert[ -]*(?=but(?:yl|ox)|amyl)/gi,'')
 }
+
+export function chemistrySpelling(text){
+ return text.replace(/aluminum/gi,word=>word.slice(0,6)+(word[6]==='U'?'I':'i')+word.slice(6))
+}

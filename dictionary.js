@@ -1,7 +1,7 @@
 import {inBiology,packSample,packCount,addPlaces,geographyCount,inGeography} from './biology.js'
 import {inChemistry,loadChemistry,chemistryCount,chemistrySample} from './chemistry.js'
 import {inflateSync} from './inflate.js'
-import {cleanWord} from './word-form.js'
+import {cleanWord,chemistrySpelling} from './word-form.js'
 export const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\u00ad/g,'').trim().replace(/\s+/g,' ')
 export const choice=a=>a[Math.floor(Math.random()*a.length)]
 export const range=n=>Array.from({length:n},(_,i)=>i)
@@ -30,7 +30,7 @@ function isBase(w){
 export const common=('apple arrow angel apron ant attic axe bear bridge boat brush bed ball book bell bird bottle bread '+
 'cloud clock candle crown cheese cat car chair cake door desk dog duck drum diamond dragon dress egg eagle elephant earth eye engine envelope fish flower fork flag fire foot farm fruit glass guitar gift gold grape glove gate house heart hill hammer hat horse hand honey ice island iron igloo insect ink jam jacket jet jelly jar juice kite knife key king kettle lemon light leaf lake ladder lamp letter moon mouse money mirror mountain milk mask mushroom nose night nail nest needle net notebook orange ocean onion owl octopus oven pencil piano pizza paper pear planet pearl plate queen quilt quail question rabbit ring robot rocket rain rose river rainbow snake sun star stone snow shoe spoon ship sock tree train turtle tiger table tooth tomato truck umbrella uniform unicorn violin vase volcano village wind water whale window wheel watch xylophone yacht yarn zebra zoo zipper').split(' ')
 async function compressed(name,plain=false){
- const version=['english','glosses'].includes(name)?'?v=phrases':['words','chem10','senses'].includes(name)?'?v=chem-forms':''
+ const version=['english','glosses'].includes(name)?'?v=phrases':['words','chem10'].includes(name)?'?v=aluminium':name==='senses'?'?v=chem-forms':''
  const res=await fetch(name+'.gz'+version)
  if(!res.ok)throw Error(name+' unavailable')
  const b=new Uint8Array(await res.arrayBuffer())
@@ -292,7 +292,10 @@ export function recountPack(changed){
  }
  for(const w of changed)if(inBiology(w)||builtInPack(w))coveredPack.add(w)
 }
-export const dictionaryEntry=w=>({word:w,topics:topicsFor(w),definitions:wordData(w)[0]})
+export function dictionaryEntry(w){
+ const topics=topicsFor(w),definitions=wordData(w)[0]
+ return {word:w,topics,definitions:topics.includes('Chemistry')&&definitions.length?definitions.map(chemistrySpelling):definitions}
+}
 
 function unlink(list,w,affected){
  if(affected){

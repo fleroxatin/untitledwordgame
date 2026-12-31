@@ -104,7 +104,7 @@ export async function rankLetter(words,letter,limit,previous,progress,filters={}
 // no unindexed word in that pack can enter the first five pages.
 let packIndex
 async function unpack(name){
- const response=await fetch(name+'.gz'+(name==='geography'?'':name==='letter-index'?'?v=length':'?v=chem-forms'))
+ const response=await fetch(name+'.gz'+(name==='geography'?'':'?v=aluminium'))
  if(!response.ok)throw Error('Missing '+name)
  const bytes=new Uint8Array(await response.arrayBuffer())
  if(bytes[0]!==31)return bytes

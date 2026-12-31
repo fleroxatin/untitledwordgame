@@ -1,6 +1,6 @@
 import {norm,wordKey,has,hasStandard,inMain,dictionaryEntry,changeEntry,removeEntries,recountPack,retiredImport} from './dictionary.js'
 import {restoreBiology} from './biology.js'
-import {stripTert} from './word-form.js'
+import {stripTert,chemistrySpelling} from './word-form.js'
 import {localData} from './storage.js'
 
 const publicKey='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBuSXyBZuCslFLaCBnwRR+7XCuIPFLO3RSdXPPL5Tj5p6PXjJMXJw0iO3YwnKml9z4pgq/5mo3sOGq0SM6q34Iw=='
@@ -260,7 +260,10 @@ export async function saveEntry(original,topics,definitions){
   await publish([checkedRow(topics===undefined?[w]:[w,topics,definitions])])
  })
 }
-export const importKey=raw=>stripTert(wordKey(raw))
+export function importKey(raw,topic){
+ const word=stripTert(wordKey(raw))
+ return topic==='Chemistry'?chemistrySpelling(word):word
+}
 export async function addWords(words,topic,definition,untagged=false){
  if(!unlocked())throw Error('Admin access required.')
  if(!loaded)throw Error('Dictionary is still loading.')
@@ -287,7 +290,7 @@ export async function importWords(file,topic,progress,untagged=false){
     if(!done)tail=lines.pop()
     for(const raw of lines){
      line++
-     const word=importKey(raw)
+     const word=importKey(raw,topic)
      if(!word)continue
      if(!validWord(word)){invalid++;firstInvalid||=line;continue}
      if(seen.has(word)||inMain(word)){duplicates++;continue}
